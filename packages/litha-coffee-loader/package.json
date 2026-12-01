@@ -1,0 +1,67 @@
+{
+  "name": "litha-coffee-loader",
+  "version": "0.1.0",
+  "description": "Loader modal animé : une machine à café Litha Espresso remplit un verre pendant le chargement. Web Component, fonctionne avec n'importe quel framework.",
+  "keywords": [
+    "loader",
+    "spinner",
+    "progress",
+    "web-component",
+    "custom-element",
+    "coffee",
+    "modal",
+    "react"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": true,
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "default": "./dist/react.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "lint:pkg": "publint && attw --pack . --profile esm-only && size-limit"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "size-limit": [
+    {
+      "path": "dist/index.js",
+      "limit": "15 kB"
+    }
+  ],
+  "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.5",
+    "@size-limit/preset-small-lib": "^14.3.0",
+    "@types/react": "^19.3.3",
+    "happy-dom": "^21.0.4",
+    "publint": "^0.3.25",
+    "react": "^19.3.1",
+    "size-limit": "^14.3.0",
+    "tsdown": "^0.23.7",
+    "vitest": "^5.1.2"
+  }
+}

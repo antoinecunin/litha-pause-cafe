@@ -1,0 +1,93 @@
+import { LithaCoffeeLoader, type Task } from "./element";
+
+export type { LithaEventMap, LoaderState, Task } from "./element";
+export { TIPS } from "./texts";
+export { LithaCoffeeLoader };
+
+export const TAG_NAME = "litha-coffee-loader";
+
+/** Enregistre le custom element (appelé automatiquement à l'import, sans effet côté serveur). */
+export function defineLithaCoffeeLoader(tagName: string = TAG_NAME): void {
+  if (typeof customElements === "undefined" || customElements.get(tagName)) return;
+  customElements.define(tagName, class extends LithaCoffeeLoader {});
+}
+
+defineLithaCoffeeLoader();
+
+export interface BrewOptions {
+  label?: string;
+  readyLabel?: string;
+  actionLabel?: string;
+  /** Texte affiché si la tâche échoue (le verre se renverse). */
+  errorLabel?: string;
+  /** Boisson : ristretto, espresso, lungo, cappuccino, latte-macchiato, chocolat, ou random. */
+  drink?: string;
+  /** Nombre de sucres (0-3). */
+  sugar?: number;
+  /** Thème visuel : `noel` (neige, bonnet, nuit d'hiver). */
+  theme?: "noel";
+  /** Anecdotes affichées pendant l'attente (défaut : celles de Litha), `false` pour aucune. */
+  tips?: readonly string[] | false;
+  /** Délai (ms) avant de proposer « Annuler » (tâche passée sous forme de fonction). Défaut : 8000. */
+  cancelAfter?: number;
+  /** Désactive « Réessayer » après une erreur. */
+  noRetry?: boolean;
+  /** Fermeture automatique (ms) une fois le café prêt. Par défaut : bouton « Déguster ». */
+  autoClose?: number;
+  /** Élément parent (par défaut `document.body`). */
+  container?: HTMLElement;
+  /** Styles appliqués à l'élément, ex. `{ "--litha-accent": "#0a7" }`. */
+  style?: Record<string, string>;
+}
+
+/**
+ * Raccourci : crée un loader, l'affiche pendant la/les tâche(s), puis le retire du DOM une fois fermé.
+ *
+ * @example
+ * const data = await brew(fetch("/api").then((r) => r.json()));
+ * const [a, b] = await brew([loadA(), loadB()]); // progression réelle : 0 %, 50 %, 100 %
+ * // fonction : « Réessayer » en cas d'erreur, « Annuler » si l'attente s'éternise
+ * const menu = await brew((signal) => fetch("/api/menu", { signal }).then((r) => r.json()));
+ */
+export function brew<T>(task: Task<T>, options?: BrewOptions): Promise<T>;
+export function brew<T>(tasks: readonly Promise<T>[], options?: BrewOptions): Promise<T[]>;
+export async function brew<T>(
+  input: Task<T> | readonly Promise<T>[],
+  options: BrewOptions = {},
+): Promise<T | T[]> {
+  const el = document.createElement(TAG_NAME) as LithaCoffeeLoader;
+  if (options.label) el.setAttribute("label", options.label);
+  if (options.readyLabel) el.setAttribute("ready-label", options.readyLabel);
+  if (options.actionLabel) el.setAttribute("action-label", options.actionLabel);
+  if (options.errorLabel) el.setAttribute("error-label", options.errorLabel);
+  if (options.drink) el.setAttribute("drink", options.drink);
+  if (options.sugar) el.setAttribute("sugar", String(options.sugar));
+  if (options.theme) el.setAttribute("theme", options.theme);
+  if (options.autoClose) el.setAttribute("auto-close", String(options.autoClose));
+  if (options.tips === false) el.setAttribute("no-tips", "");
+  else if (options.tips) el.tips = options.tips;
+  if (options.cancelAfter !== undefined)
+    el.setAttribute("cancel-after", String(options.cancelAfter));
+  if (options.noRetry) el.setAttribute("no-retry", "");
+  for (const [k, v] of Object.entries(options.style ?? {})) el.style.setProperty(k, v);
+  el.addEventListener("litha-close", () => el.remove(), { once: true });
+  (options.container ?? document.body).append(el);
+  return Array.isArray(input)
+    ? el.track(input as readonly Promise<T>[])
+    : el.track(input as Task<T>);
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "litha-coffee-loader": LithaCoffeeLoader;
+  }
+  interface HTMLElementEventMap {
+    "litha-open": CustomEvent<void>;
+    "litha-progress": CustomEvent<{ progress: number }>;
+    "litha-ready": CustomEvent<void>;
+    "litha-spill": CustomEvent<void>;
+    "litha-retry": CustomEvent<void>;
+    "litha-cancel": CustomEvent<void>;
+    "litha-close": CustomEvent<void>;
+  }
+}
