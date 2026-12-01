@@ -36,12 +36,33 @@ export function App() {
   const [theme, setTheme] = useState<ThemeName>("Litha");
   const [drink, setDrink] = useState<string>("cappuccino");
   const [sugar, setSugar] = useState(1);
+  const [lang, setLang] = useState<"fr" | "en">("fr");
   const [log, setLog] = useState("Prêt à servir.");
   const [controlled, setControlled] = useState({ open: false, progress: 0, done: false });
 
   const style = THEMES[theme];
   const themeAttr = theme === "Noël" ? ("noel" as const) : undefined;
-  const opts = { style, drink, sugar, ...(themeAttr && { theme: themeAttr }) };
+  const opts = { style, drink, sugar, lang, ...(themeAttr && { theme: themeAttr }) };
+
+  const customTexts = async () => {
+    setLog("Textes personnalisés : étapes, bouton et anecdotes propres à l'application…");
+    await brew(wait(7000), {
+      ...opts,
+      texts: {
+        // une liste à vous, répartie sur la progression
+        steps: [
+          "Connexion à votre compte…",
+          "Récupération de vos commandes…",
+          "Préparation de votre tableau de bord…",
+        ],
+        ready: "Votre espace client est prêt !",
+        action: "Entrer",
+        tipTitle: "Astuce :",
+        tips: ["Vos factures sont disponibles dans l'onglet « Documents »."],
+      },
+    });
+    setLog("Textes personnalisés : terminé.");
+  };
 
   const simulated = async () => {
     setLog("Chargement d'une durée inconnue…");
@@ -50,7 +71,7 @@ export function App() {
   };
 
   const veryLong = async () => {
-    setLog("Très longue attente : anecdotes, puis « Annuler » au bout de 8 s…");
+    setLog("Très longue attente : anecdotes, puis « Annuler » au bout de 8 s…");
     try {
       // la fonction reçoit un signal d'annulation : on arrête le travail si l'utilisateur annule
       await brew(
@@ -78,7 +99,7 @@ export function App() {
   };
 
   const autoClose = async () => {
-    await brew(wait(3000), { ...opts, autoClose: 1500, readyLabel: "Servi !" });
+    await brew(wait(3000), { ...opts, autoClose: 1500, readyLabel: "Servi !" });
     setLog("Fermeture automatique.");
   };
 
@@ -89,11 +110,11 @@ export function App() {
       await brew(async () => {
         attempts += 1;
         await wait(2800);
-        if (attempts === 1) throw new Error("Plus de grains !");
+        if (attempts === 1) throw new Error("Plus de grains !");
       }, opts);
       setLog(`Réussi après ${attempts} tentatives.`);
     } catch (e) {
-      setLog(`Erreur interceptée : ${(e as Error).message}`);
+      setLog(`Erreur interceptée : ${(e as Error).message}`);
     }
   };
 
@@ -149,6 +170,13 @@ export function App() {
             </select>
           </label>
           <label>
+            Langue du loader
+            <select value={lang} onChange={(e) => setLang(e.target.value as "fr" | "en")}>
+              <option value="fr">Français</option>
+              <option value="en">English</option>
+            </select>
+          </label>
+          <label>
             Sucres : {sugar}
             <input
               type="range"
@@ -175,8 +203,11 @@ export function App() {
           <button type="button" onClick={controlledRun}>
             Composant React contrôlé
           </button>
+          <button type="button" onClick={customTexts}>
+            Textes personnalisés
+          </button>
           <button type="button" className="ghost" onClick={failing}>
-            Simuler une erreur (on renverse !)
+            Simuler une erreur (on renverse !)
           </button>
         </div>
         <output aria-live="polite" className="log">
@@ -225,7 +256,10 @@ const data = await brew(
         className="controlled"
         drink={drink}
         sugar={sugar}
-        label="Composant React piloté par l'état"
+        lang={lang}
+        label={
+          lang === "en" ? "React component driven by state" : "Composant React piloté par l'état"
+        }
         style={style}
         {...(themeAttr && { theme: themeAttr })}
         onClose={() => {

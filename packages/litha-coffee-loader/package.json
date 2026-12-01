@@ -50,7 +50,7 @@
   "size-limit": [
     {
       "path": "dist/index.js",
-      "limit": "15 kB"
+      "limit": "16 kB"
     }
   ],
   "devDependencies": {

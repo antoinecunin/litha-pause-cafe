@@ -6,7 +6,7 @@ import {
   useImperativeHandle,
   useRef,
 } from "react";
-import { type LithaCoffeeLoader as LoaderElement, TAG_NAME } from "./index";
+import { type LithaCoffeeLoader as LoaderElement, TAG_NAME, type TextsOverride } from "./index";
 
 export { brew } from "./index";
 
@@ -29,6 +29,10 @@ export interface LithaCoffeeLoaderProps {
   cancelable?: boolean;
   cancelAfter?: number;
   onCancel?: () => void;
+  /** Langue : `fr` ou `en` (défaut : celle de la page, sinon français). */
+  lang?: string;
+  /** Remplace n'importe quel texte (étapes, boutons, noms des boissons, anecdotes…). */
+  texts?: TextsOverride;
   /** Thème visuel : `noel`. */
   theme?: "noel";
   readyLabel?: string;
@@ -47,7 +51,8 @@ export interface LithaCoffeeLoaderProps {
  */
 export const LithaCoffeeLoader = forwardRef<LoaderElement | null, LithaCoffeeLoaderProps>(
   function LithaCoffeeLoader(props, forwardedRef) {
-    const { open, progress, done, tips, onReady, onClose, onCancel, className, style } = props;
+    const { open, progress, done, tips, texts, onReady, onClose, onCancel, className, style } =
+      props;
     const ref = useRef<LoaderElement | null>(null);
     useImperativeHandle(forwardedRef, () => ref.current as LoaderElement, []);
 
@@ -61,6 +66,10 @@ export const LithaCoffeeLoader = forwardRef<LoaderElement | null, LithaCoffeeLoa
       const el = ref.current;
       if (el && Array.isArray(tips)) el.tips = tips;
     }, [tips]);
+
+    useEffect(() => {
+      if (ref.current) ref.current.texts = texts;
+    }, [texts]);
 
     useEffect(() => {
       const el = ref.current;
@@ -90,6 +99,7 @@ export const LithaCoffeeLoader = forwardRef<LoaderElement | null, LithaCoffeeLoa
     }, [onReady, onClose, onCancel]);
 
     const attrs: Record<string, unknown> = { ref, className, style };
+    if (props.lang) attrs.lang = props.lang;
     if (props.label) attrs.label = props.label;
     if (props.readyLabel) attrs["ready-label"] = props.readyLabel;
     if (props.actionLabel) attrs["action-label"] = props.actionLabel;

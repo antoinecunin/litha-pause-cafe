@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { findDrink } from "../src/drinks";
 import { brew, type LithaCoffeeLoader } from "../src/index";
+import { stepLabel } from "../src/texts";
 
 const mount = (attrs: Record<string, string> = {}) => {
   const el = document.createElement("litha-coffee-loader") as LithaCoffeeLoader;
@@ -56,12 +58,21 @@ describe("<litha-coffee-loader>", () => {
     expect(shadow(el).querySelector<HTMLButtonElement>(".action")?.hidden).toBe(false);
   });
 
-  it("simule la progression sans jamais dépasser le plafond", () => {
+  it("simule une progression qui ralentit sans s'arrêter ni atteindre 100 %", () => {
     vi.useFakeTimers();
     const el = mount({ open: "" });
-    vi.advanceTimersByTime(60_000);
-    expect(el.level).toBeGreaterThan(80);
-    expect(el.level).toBeLessThan(93);
+    vi.advanceTimersByTime(3000);
+    expect(el.level).toBeGreaterThan(45);
+    expect(el.level).toBeLessThan(55);
+    vi.advanceTimersByTime(27_000);
+    const at30s = el.level;
+    expect(at30s).toBeGreaterThan(88);
+    vi.advanceTimersByTime(30_000);
+    expect(el.level).toBeGreaterThan(at30s + 2);
+    vi.advanceTimersByTime(120_000);
+    expect(el.level).toBeGreaterThan(97);
+    expect(el.level).toBeLessThan(99);
+    expect(el.state).toBe("brewing");
   });
 
   it("ferme et émet litha-close", async () => {
@@ -120,7 +131,7 @@ describe("<litha-coffee-loader>", () => {
     expect(tip?.hidden).toBe(true);
     vi.advanceTimersByTime(4000);
     expect(tip?.hidden).toBe(false);
-    expect(tip?.textContent).toContain("Le saviez-vous ?");
+    expect(tip?.textContent).toContain("Le saviez-vous\u202f?");
   });
 
   it("propose « Réessayer » après une erreur et relance la tâche", async () => {
@@ -186,5 +197,82 @@ describe("<litha-coffee-loader>", () => {
     expect(document.querySelector("litha-coffee-loader")).not.toBeNull();
     vi.advanceTimersByTime(2000);
     expect(document.querySelector("litha-coffee-loader")).toBeNull();
+  });
+
+  describe("textes et langues", () => {
+    const label = (el: LithaCoffeeLoader) => shadow(el).querySelector(".label")?.textContent;
+    const stepLabelOf = (el: LithaCoffeeLoader, p: number) =>
+      stepLabel(findDrink(el.drink), p, el.texts.steps);
+
+    it("parle français par défaut et anglais si la page est en anglais", async () => {
+      const fr = mount({ open: "", progress: "50", drink: "cappuccino" });
+      fr.complete();
+      await vi.waitFor(() => expect(label(fr)).toBe("Votre cappuccino est prêt\u202f!"));
+      document.documentElement.lang = "en-GB";
+      const en = mount({ open: "", progress: "50", drink: "chocolat" });
+      en.complete();
+      await vi.waitFor(() => expect(label(en)).toBe("Your hot chocolate is ready!"));
+      expect(en.tips[0]).toBe(
+        "Litha Espresso is France's first eco-roaster running on wood pellets.",
+      );
+      document.documentElement.lang = "";
+    });
+
+    it("suit l'attribut lang de l'élément, même ouvert", () => {
+      const el = mount({ open: "", progress: "50" });
+      const retry = shadow(el).querySelector(".retry");
+      expect(retry?.textContent).toBe("Réessayer");
+      el.setAttribute("lang", "en");
+      expect(retry?.textContent).toBe("Try again");
+      el.setAttribute("lang", "de");
+      expect(retry?.textContent).toBe("Try again"); // langue non fournie : anglais
+    });
+
+    it("remplace n'importe quel texte, sans toucher aux autres", async () => {
+      const el = mount({ drink: "cappuccino" });
+      el.texts = {
+        ready: "{drink} servi !",
+        drinks: { cappuccino: "Cappu Litha" },
+        steps: { grinding: "On moud…" },
+      };
+      el.progress = 0;
+      el.show();
+      expect(label(el)).toBe("On moud…");
+      expect(shadow(el).querySelector(".cancel")?.getAttribute("aria-label")).toBe(
+        "Annuler le chargement",
+      );
+      el.complete();
+      // nom personnalisé : pas mis en minuscules
+      await vi.waitFor(() => expect(label(el)).toBe("Cappu Litha servi !"));
+      expect(shadow(el).querySelector(".screen-name")?.textContent).toBe("Cappu Litha");
+    });
+
+    it("accepte une liste d'étapes répartie sur la progression", () => {
+      const el = mount({ progress: "0" });
+      el.texts = { steps: ["Connexion…", "Chargement…", "Finalisation…"] };
+      el.show();
+      expect(label(el)).toBe("Connexion…");
+      el.progress = 50;
+      el.complete();
+      expect(stepLabelOf(el, 0.5)).toBe("Chargement…");
+      expect(stepLabelOf(el, 0.99)).toBe("Finalisation…");
+    });
+
+    it("les attributs restent prioritaires sur les textes", () => {
+      const el = mount({ open: "", "error-label": "Raté", lang: "en" });
+      expect(el.texts.error).toBe("Oops… it all spilled!");
+      el.setAttribute("label", "Chargement du menu");
+      expect(label(el)).toBe("Chargement du menu");
+    });
+
+    it("l'annulation rejette avec le message de la langue", async () => {
+      const el = mount({ lang: "en", cancelable: "" });
+      const run = el.track(
+        (signal) =>
+          new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason))),
+      );
+      el.cancel();
+      await expect(run).rejects.toThrow("Loading cancelled");
+    });
   });
 });

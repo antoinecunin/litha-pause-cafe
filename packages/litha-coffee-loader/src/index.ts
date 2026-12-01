@@ -1,7 +1,9 @@
 import { LithaCoffeeLoader, type Task } from "./element";
+import type { TextsOverride } from "./texts";
 
 export type { LithaEventMap, LoaderState, Task } from "./element";
-export { TIPS } from "./texts";
+export type { CoffeeSteps, LoaderTexts, Locale, TextsOverride } from "./texts";
+export { LOCALES, TIPS } from "./texts";
 export { LithaCoffeeLoader };
 
 export const TAG_NAME = "litha-coffee-loader";
@@ -15,6 +17,10 @@ export function defineLithaCoffeeLoader(tagName: string = TAG_NAME): void {
 defineLithaCoffeeLoader();
 
 export interface BrewOptions {
+  /** Langue : `fr` ou `en` (défaut : celle de la page, sinon français). */
+  lang?: string;
+  /** Remplace n'importe quel texte (étapes, boutons, noms des boissons, anecdotes…). */
+  texts?: TextsOverride;
   label?: string;
   readyLabel?: string;
   actionLabel?: string;
@@ -56,6 +62,8 @@ export async function brew<T>(
   options: BrewOptions = {},
 ): Promise<T | T[]> {
   const el = document.createElement(TAG_NAME) as LithaCoffeeLoader;
+  if (options.lang) el.setAttribute("lang", options.lang);
+  if (options.texts) el.texts = options.texts;
   if (options.label) el.setAttribute("label", options.label);
   if (options.readyLabel) el.setAttribute("ready-label", options.readyLabel);
   if (options.actionLabel) el.setAttribute("action-label", options.actionLabel);

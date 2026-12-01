@@ -62,7 +62,7 @@ test("une erreur renverse le verre ; « Réessayer » relance, « Fermer » rela
 test("une très longue attente affiche des anecdotes puis permet d'annuler", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Très longue attente" }).click();
-  await expect(page.getByRole("dialog").getByText("Le saviez-vous ?")).toBeVisible({
+  await expect(page.getByRole("dialog").getByText("Le saviez-vous\u202f?")).toBeVisible({
     timeout: 6000,
   });
   const cancel = page.getByRole("button", { name: "Annuler le chargement" });
@@ -85,4 +85,40 @@ test("un clic à l'extérieur ferme une fois prêt, pas avant", async ({ page })
   await expect(brewed(page)).toHaveAttribute("state", "ready", { timeout: 8000 });
   await page.mouse.click(5, 5);
   await expect(brewed(page)).toHaveCount(0);
+});
+
+test.describe("animations réduites", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test("le verre se remplit et l'erreur s'affiche, sans animation", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Progression réelle (5 requêtes)" }).click();
+    await expect(brewed(page)).toHaveAttribute("state", "ready", { timeout: 8000 });
+    await page.screenshot({ path: "test-results/reduit-pret.png" });
+    await page.getByRole("button", { name: "Déguster ☕" }).click();
+    await expect(brewed(page)).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Simuler une erreur" }).click();
+    const retry = page.getByRole("button", { name: "Réessayer" });
+    await expect(retry).toBeVisible({ timeout: 10000 });
+    await page.screenshot({ path: "test-results/reduit-erreur.png" });
+    await retry.click();
+    await expect(brewed(page)).toHaveAttribute("state", "ready", { timeout: 10000 });
+  });
+});
+
+test("le thème Noël est accessible", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("radio", { name: "Noël" }).check();
+  await page.getByRole("button", { name: "Très longue attente" }).click();
+  await expect(page.getByRole("dialog").getByText("Le saviez-vous\u202f?")).toBeVisible({
+    timeout: 6000,
+  });
+  await expect(page.getByRole("button", { name: "Annuler le chargement" })).toBeVisible({
+    timeout: 10000,
+  });
+  const axe = await new AxeBuilder({ page })
+    .include("litha-coffee-loader:not(.controlled)")
+    .analyze();
+  expect(axe.violations).toEqual([]);
 });

@@ -5,7 +5,15 @@ import { GLASS, GLASS_POLY, machineSvg, PIVOT, RING_LENGTH, SCREEN, TRAY } from 
 const SCREEN_SUGAR_Y = SCREEN.cy + 33;
 
 import { styles } from "./styles";
-import { stepLabel, TIPS } from "./texts";
+import {
+  drinkName,
+  type LoaderTexts,
+  localeFor,
+  readyText,
+  resolveTexts,
+  stepLabel,
+  type TextsOverride,
+} from "./texts";
 
 export type LoaderState = "closed" | "brewing" | "ready" | "serving" | "spilled";
 
@@ -20,10 +28,68 @@ export interface LithaEventMap {
 }
 
 /** Progression simulée (mode indéterminé) : tend vers ce plafond sans jamais l'atteindre. */
-const SIMULATED_CEILING = 92;
+/**
+ * Progression simulée (durée inconnue) : p = départ + reste × t / (t + SIM_HALF).
+ * Moitié du chemin en 3 s, 90 % vers 27 s, 95 % vers 1 min : ralentit sans jamais s'arrêter,
+ * et n'atteint jamais 100 % seule (plafond SIM_MAX).
+ */
+const SIM_HALF = 3000;
+const SIM_STEP = 120;
+const SIM_MAX = 99;
+/** Durée après laquelle le renversement est figé (bascule, flaque et gouttes terminées). */
+const SPILL_SETTLED = 2500;
 /** Moments (fraction du remplissage) où tombent les sucres. */
 const SUGAR_AT = [0.3, 0.52, 0.72];
 const SVG_NS = "http://www.w3.org/2000/svg";
+
+/**
+ * Nom de la boisson sur l'écran : une ligne, réduite si besoin ; sur deux lignes si elle
+ * deviendrait illisible (« Espresso double origine Éthiopie »).
+ */
+function fitName(el: SVGTextElement, text: string) {
+  if (el.dataset.fitted === text) return;
+  fitText(el, text, 13, 84);
+  if (el.dataset.fitted !== text || Number.parseFloat(el.style.fontSize) >= 10) return;
+  const words = text.split(" ");
+  if (words.length < 2) return;
+  // coupure à l'espace le plus proche du milieu
+  let cut = 1;
+  for (let i = 1; i < words.length; i++) {
+    const left = words.slice(0, i).join(" ").length;
+    const best = words.slice(0, cut).join(" ").length;
+    if (Math.abs(left - text.length / 2) < Math.abs(best - text.length / 2)) cut = i;
+  }
+  const x = el.getAttribute("x") ?? "0";
+  const y = Number(el.getAttribute("y"));
+  const lines = [words.slice(0, cut).join(" "), words.slice(cut).join(" ")].map((line, i) => {
+    const span = document.createElementNS(SVG_NS, "tspan");
+    span.setAttribute("x", x);
+    span.setAttribute("y", String(y + (i === 0 ? -8 : 4)));
+    span.textContent = line;
+    return span;
+  });
+  el.replaceChildren(...lines);
+  el.style.fontSize = "10.5px";
+  const widest = Math.max(...lines.map((l) => l.getComputedTextLength()));
+  if (widest > 86) el.style.fontSize = `${Math.max(5, (10.5 * 86) / widest).toFixed(2)}px`;
+}
+
+/**
+ * Écrit un texte SVG (qui ne passe pas à la ligne) et réduit sa police s'il dépasse `maxWidth`
+ * (unités SVG) : les noms longs restent dans l'écran rond. Mesure seulement quand le texte change.
+ */
+function fitText(el: SVGTextElement, text: string, size: number, maxWidth: number) {
+  if (el.dataset.fitted === text) return;
+  if (el.textContent !== text) el.textContent = text;
+  el.style.fontSize = `${size}px`;
+  if (typeof el.getComputedTextLength !== "function") return;
+  // fenêtre encore fermée : rien n'est mesurable, on réessaiera au prochain dessin
+  const width = el.getComputedTextLength();
+  if (width === 0) return;
+  el.dataset.fitted = text;
+  if (width > maxWidth)
+    el.style.fontSize = `${Math.max(5, (size * maxWidth) / width).toFixed(2)}px`;
+}
 /** Durée de la sortie « on vous tend le verre ». */
 const SERVE_MS = 750;
 const LEAVE_MS = 220;
@@ -150,6 +216,7 @@ export class LithaCoffeeLoader extends Base {
     "action-label",
     "no-action",
     "sugar",
+    "lang",
   ];
 
   #dialog!: HTMLDialogElement;
@@ -202,6 +269,9 @@ export class LithaCoffeeLoader extends Base {
   #tipTimer: ReturnType<typeof setTimeout> | undefined;
   #tipIndex = 0;
   #customTips: readonly string[] | undefined;
+  #textsOverride: TextsOverride | undefined;
+  /** Textes résolus (langue + remplacements), recalculés quand l'une ou l'autre change. */
+  #texts: LoaderTexts | undefined;
   #cancelTimer: ReturnType<typeof setTimeout> | undefined;
   #canCancel = false;
   #abort: AbortController | undefined;
@@ -221,14 +291,14 @@ export class LithaCoffeeLoader extends Base {
         <div class="sr-only" role="progressbar" aria-labelledby="label" aria-valuemin="0" aria-valuemax="100"></div>
         <p id="label" part="label" class="label" aria-live="polite"></p>
         <div class="footer">
-          <p class="tip" part="tip" hidden><span class="tip-title">Le saviez-vous ?</span> <span class="tip-text"></span></p>
+          <p class="tip" part="tip" hidden><span class="tip-title"></span> <span class="tip-text"></span></p>
           <div class="buttons">
             <button part="action" class="action" type="button" hidden></button>
-            <button part="retry" class="action retry" type="button" hidden>Réessayer</button>
-            <button part="dismiss" class="action secondary" type="button" hidden>Fermer</button>
+            <button part="retry" class="action retry" type="button" hidden></button>
+            <button part="dismiss" class="action secondary" type="button" hidden></button>
           </div>
         </div>
-        <button part="cancel" class="cancel" type="button" aria-label="Annuler le chargement" hidden>
+        <button part="cancel" class="cancel" type="button" hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
         </button>
       </dialog>`;
@@ -315,6 +385,9 @@ export class LithaCoffeeLoader extends Base {
       case "sugar":
         this.#paint();
         break;
+      case "lang":
+        this.#textsChanged();
+        return;
     }
     this.#render();
   }
@@ -364,17 +437,56 @@ export class LithaCoffeeLoader extends Base {
 
   /** Anecdotes affichées pendant l'attente (par défaut : celles de Litha). `[]` pour aucune. */
   get tips(): readonly string[] {
-    return this.#customTips ?? TIPS;
+    return this.#customTips ?? this.texts.tips;
   }
   set tips(list: readonly string[]) {
     this.#customTips = list;
+  }
+
+  /**
+   * Textes affichés : ceux de la langue (attribut `lang` de l'élément ou d'un parent, sinon celle
+   * de la page ; français ou anglais), avec les remplacements donnés en écriture.
+   * Les attributs `label`, `ready-label`, `error-label`, `action-label` restent prioritaires.
+   */
+  get texts(): LoaderTexts {
+    this.#texts ??= resolveTexts(this.#locale(), this.#textsOverride);
+    return this.#texts;
+  }
+  set texts(override: TextsOverride | undefined) {
+    this.#textsOverride = override;
+    this.#textsChanged();
+  }
+
+  #locale() {
+    const lang =
+      this.closest("[lang]")?.getAttribute("lang") ??
+      (typeof document !== "undefined" ? document.documentElement.lang : "");
+    return localeFor(lang);
+  }
+
+  #textsChanged() {
+    this.#texts = undefined;
+    this.#applyTexts();
+    this.#render();
+    this.#paint();
+  }
+
+  /** Textes fixes du gabarit (boutons, titre des anecdotes). */
+  #applyTexts() {
+    if (!this.#labelEl) return;
+    const t = this.texts;
+    (this.shadowRoot?.querySelector(".tip-title") as HTMLElement).textContent = t.tipTitle;
+    this.#retryBtn.textContent = t.retry;
+    this.#dismissBtn.textContent = t.dismiss;
+    this.#cancelBtn.setAttribute("aria-label", t.cancel);
+    this.#cancelBtn.title = t.cancel;
   }
 
   /** Annule le chargement : ferme la fenêtre et interrompt la tâche suivie par track(). */
   cancel(): void {
     if (this.state !== "brewing") return;
     this.#emit("litha-cancel");
-    this.#abort?.abort(new DOMException("Chargement annulé", "AbortError"));
+    this.#abort?.abort(new DOMException(this.texts.cancelled, "AbortError"));
     void this.close();
   }
 
@@ -390,8 +502,13 @@ export class LithaCoffeeLoader extends Base {
     this.#stopSimulation();
     this.#target = 100;
     // on annonce « prêt » une fois le verre plein (le loop termine le remplissage)
-    if (this.#raf && !prefersReducedMotion() && this.#shown < 99.5) {
+    if (
+      typeof requestAnimationFrame === "function" &&
+      !prefersReducedMotion() &&
+      this.#shown < 99.5
+    ) {
       this.#completing = true;
+      this.#loop();
       return;
     }
     this.#becomeReady();
@@ -643,6 +760,8 @@ export class LithaCoffeeLoader extends Base {
     if (!this.isConnected || this.state !== "closed") return;
     clearTimeout(this.#autoCloseTimer);
     this.#drink = this.#resolveDrink();
+    this.#texts = undefined; // la langue de la page a pu changer depuis
+    this.#applyTexts();
     this.#target = this.progress ?? 0;
     this.#shown = 0;
     this.#sugarDropped = 0;
@@ -675,15 +794,20 @@ export class LithaCoffeeLoader extends Base {
 
   #setTarget(value: number) {
     this.#target = clamp(value);
+    if (this.state === "brewing") this.#loop();
     this.#render();
     if (this.state === "brewing") this.#emit("litha-progress", { progress: this.#target });
   }
 
   #startSimulation() {
     if (this.#simTimer) return;
+    const from = this.#target;
+    let elapsed = 0;
     this.#simTimer = setInterval(() => {
-      this.#setTarget(this.#target + (SIMULATED_CEILING - this.#target) * 0.035);
-    }, 120);
+      elapsed += SIM_STEP;
+      const p = from + ((100 - from) * elapsed) / (elapsed + SIM_HALF);
+      this.#setTarget(Math.min(SIM_MAX, Math.max(this.#target, p)));
+    }, SIM_STEP);
   }
 
   #stopSimulation() {
@@ -717,7 +841,12 @@ export class LithaCoffeeLoader extends Base {
       }
       this.#paint();
       if (this.state === "brewing") this.#render();
-      this.#raf = this.state === "closed" ? 0 : requestAnimationFrame(tick);
+      // au repos (niveau atteint, renversement terminé) on arrête la boucle : #setTarget la relance
+      const sp = this.#spill;
+      const busy = sp
+        ? now - sp.start < SPILL_SETTLED || sp.volume >= 0.5
+        : this.#completing || this.#shown !== this.#target;
+      this.#raf = this.state !== "closed" && busy ? requestAnimationFrame(tick) : 0;
     };
     this.#raf = requestAnimationFrame(tick);
   }
@@ -787,20 +916,22 @@ export class LithaCoffeeLoader extends Base {
   /** Textes, boutons, accessibilité. */
   #render() {
     if (!this.#labelEl) return;
-    const name = this.#drink.name.toLowerCase();
+    const t = this.texts;
+    const drink = this.#drink;
     const state = this.state;
     let label: string;
-    if (state === "spilled")
-      label = this.getAttribute("error-label") ?? "Oups… tout est renversé !";
+    if (state === "spilled") label = this.getAttribute("error-label") ?? t.error;
     else if (state === "ready" || state === "serving")
-      label = this.getAttribute("ready-label") ?? `Votre ${name} est prêt !`;
-    else label = this.getAttribute("label") ?? stepLabel(this.#drink, this.#shown / 100);
+      label =
+        this.getAttribute("ready-label") ??
+        readyText(drink, t, !this.#textsOverride?.drinks?.[drink.id]);
+    else label = this.getAttribute("label") ?? stepLabel(drink, this.#shown / 100, t.steps);
     if (this.#labelEl.textContent !== label) this.#labelEl.textContent = label;
 
     const rounded = Math.round(this.#target);
     this.#progressEl.setAttribute("aria-valuenow", String(rounded));
-    this.#progressEl.setAttribute("aria-valuetext", `${rounded} %, ${this.#drink.name}`);
-    this.#actionBtn.textContent = this.getAttribute("action-label") ?? "Déguster ☕";
+    this.#progressEl.setAttribute("aria-valuetext", `${rounded} %, ${drinkName(drink, t)}`);
+    this.#actionBtn.textContent = this.getAttribute("action-label") ?? t.action;
     this.#actionBtn.hidden = !(state === "ready" && !this.hasAttribute("no-action"));
     const choosing = state === "spilled" && this.#retryChoice !== undefined;
     this.#retryBtn.hidden = !choosing;
@@ -870,14 +1001,18 @@ export class LithaCoffeeLoader extends Base {
 
     this.#ring.setAttribute("stroke-dashoffset", String(RING_LENGTH * (1 - fraction)));
     this.#cupFill.style.setProperty("--fill", String(fraction));
-    this.#screenName.textContent = drink.name;
-    this.#screenName.classList.toggle("long", drink.name.length > 11);
-    this.#screenValue.textContent =
+    const t = this.texts;
+    fitName(this.#screenName, drinkName(drink, t));
+    fitText(
+      this.#screenValue,
       state === "spilled"
-        ? "Oups !"
+        ? t.screenError
         : state === "ready" || state === "serving"
-          ? "Prêt ✓"
-          : `${Math.round(this.#shown)} %`;
+          ? t.screenReady
+          : `${Math.round(this.#shown)} %`,
+      17,
+      76,
+    );
 
     // finition sur le dessus (latte art, cacao…), une fois la boisson prête
     const kind: ArtKind | "" =

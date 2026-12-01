@@ -41,7 +41,7 @@ if (!only || only === "sucre")
     [2050, "6"],
   ]);
 if (!only || only === "renverse")
-  await scenario("renverse", "cappuccino", 0, "Simuler une erreur (on renverse !)", [
+  await scenario("renverse", "cappuccino", 0, "Simuler une erreur", [
     [2600, "0"],
     [3000, "1"],
     [3200, "2"],

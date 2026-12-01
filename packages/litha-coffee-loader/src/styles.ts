@@ -45,12 +45,16 @@ dialog {
   width: min(94vw, calc(var(--litha-size) + 90px));
   box-sizing: border-box;
   overflow: visible;
+  /* haut fixe plutôt que centré : un texte plus long agrandit la fenêtre vers le bas, la machine ne bouge pas */
+  margin-block: max(12px, calc(50dvh - 235px)) auto;
 }
+/* la fenêtre reçoit le focus tant qu'aucun bouton n'est affiché : pas de contour (WebKit en dessine un) */
+dialog:focus { outline: none; }
 dialog[open] { animation: pop-in 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.25); }
 :host([leaving]) dialog { animation: pop-out 0.22s ease-in forwards; }
 :host([state="serving"]) dialog { animation: pop-out 0.3s 0.45s ease-in forwards; }
 :host([leaving]) dialog::backdrop, :host([state="serving"]) dialog::backdrop { animation: fade-out 0.3s 0.4s forwards; }
-dialog::backdrop { background: var(--litha-backdrop); backdrop-filter: blur(3px); }
+dialog::backdrop { background: var(--litha-backdrop); backdrop-filter: blur(var(--litha-backdrop-blur, 3px)); }
 :host([state="ready"]) dialog::backdrop { cursor: pointer; }
 
 .stage { position: relative; z-index: 1; width: var(--litha-size); max-width: 100%; margin: 0 auto 10px; }
@@ -66,15 +70,15 @@ dialog::backdrop { background: var(--litha-backdrop); backdrop-filter: blur(3px)
 }
 .label, .footer, .cancel { position: relative; z-index: 1; }
 
-.label { margin: 0 0 8px; font-size: 1.05rem; font-weight: 600; min-height: 1.5em; }
+.label { margin: 0 0 8px; font-size: 1.05rem; font-weight: 600; min-height: 1.5em; text-wrap: balance; overflow-wrap: anywhere; }
 /* zone du bas, hauteur fixe : anecdote pendant l'attente, boutons ensuite (la fenêtre ne saute pas) */
 .footer { min-height: 50px; display: grid; place-items: center; }
 .footer > * { grid-area: 1 / 1; }
-.tip { margin: 0; max-width: 34ch; font-size: 0.8rem; line-height: 1.35; color: color-mix(in srgb, var(--litha-text) 85%, var(--litha-surface)); }
+.tip { margin: 0; max-width: 34ch; text-wrap: pretty; overflow-wrap: anywhere; font-size: 0.8rem; line-height: 1.35; color: color-mix(in srgb, var(--litha-text) 85%, var(--litha-surface)); }
 .tip[hidden] { display: none; }
 .tip-title { font-weight: 700; color: var(--litha-accent); }
 :host([theme="noel"]) .tip-title { color: #f3b8bd; }
-.buttons { display: flex; gap: 10px; justify-content: center; }
+.buttons { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; max-width: 100%; }
 .action.secondary { background: transparent; color: var(--litha-text); box-shadow: inset 0 0 0 2px currentColor; }
 .cancel {
   position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; padding: 7px; border: none;
@@ -88,6 +92,7 @@ dialog::backdrop { background: var(--litha-backdrop); backdrop-filter: blur(3px)
 .action {
   font: inherit; font-weight: 600; padding: 11px 24px; border-radius: 999px; border: none; cursor: pointer;
   background: var(--litha-accent); color: var(--litha-accent-contrast);
+  max-width: 100%; text-wrap: balance; overflow-wrap: anywhere;
   transition: transform 0.15s, box-shadow 0.15s;
 }
 .action:hover { transform: translateY(-1px); box-shadow: 0 8px 18px rgb(0 0 0 / 0.2); }
@@ -104,7 +109,6 @@ dialog::backdrop { background: var(--litha-backdrop); backdrop-filter: blur(3px)
 .ring { fill: none; stroke: var(--litha-screen-ui); stroke-width: 3.5; stroke-linecap: round; transition: stroke 0.3s; }
 .screen-glare { fill: none; stroke: rgb(255 255 255 / 0.1); stroke-width: 7; stroke-linecap: round; }
 .screen-name { fill: #fff; font: 600 13px var(--litha-font); }
-.screen-name.long { font-size: 10.5px; }
 .screen-value { fill: var(--litha-screen-ui); font: 700 17px var(--litha-font); font-variant-numeric: tabular-nums; }
 .cup-outline { fill: none; stroke: #fff; stroke-width: 1.6; stroke-linejoin: round; }
 .cup-fill { fill: var(--litha-crema); transform-box: fill-box; transform-origin: bottom; transform: scaleY(var(--fill, 0)); }

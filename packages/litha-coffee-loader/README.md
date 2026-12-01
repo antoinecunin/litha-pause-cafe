@@ -4,7 +4,7 @@
 
 Une fenêtre de chargement où une machine **Litha Espresso** prépare votre boisson au rythme de vos requêtes : le café coule, le lait mousse, le sucre tombe, l'écran rond affiche la progression. Quand tout est chargé, la boisson est prête : la machine vous tend le verre et la fenêtre se ferme. Si une requête échoue… le verre vacille, se renverse et le café coule sur l'égouttoir.
 
-- **6 boissons** : ristretto, espresso, lungo, cappuccino (latte art en cœur), latte macchiato (rosace), chocolat chaud, ou `random`
+- **6 boissons** : ristretto, espresso, lungo, cappuccino (latte art en cœur), latte macchiato (tache d'espresso), chocolat chaud, ou `random`
 - **Étapes racontées** : « Mouture des grains… », « Extraction de l'espresso… », « Moussage du lait… », synchronisées avec ce qui coule
 - **Anecdotes Litha** pendant les attentes longues (torréfaction au bois, voilier-cargo…), remplaçables via `tips`
 - **Réessayer** : si la tâche est une fonction et échoue, le verre se renverse et l'utilisateur peut relancer
@@ -13,9 +13,10 @@ Une fenêtre de chargement où une machine **Litha Espresso** prépare votre boi
 - **Sucre** : 0 à 3 morceaux, affichés sur l'écran comme sur une vraie machine, qui plongent dans le verre avec éclaboussure
 
 - **Fonctionne partout** : Web Component standard, compatible React, Vue, Svelte, Angular ou HTML simple
-- **Léger** : < 10 kB (minifié + brotli, illustration comprise), zéro dépendance
+- **Léger** : < 16 kB (minifié + brotli, illustration comprise), zéro dépendance
 - **Accessible** : vraie modale (`<dialog>`), `role="progressbar"`, annonces lecteur d'écran, focus géré, respect de `prefers-reduced-motion`
 - **Progression réelle ou simulée** : suivez vos promesses, ou laissez la machine estimer
+- **Français et anglais** : la langue de la page est suivie automatiquement ; tous les textes sont remplaçables
 - **Personnalisable** : variables CSS, `::part()`, textes, fermeture automatique
 - **Compatible SSR** : importable côté serveur sans erreur
 
@@ -78,8 +79,9 @@ import { LithaCoffeeLoader } from "litha-coffee-loader/react";
 | -------------- | --------------------------------------------------------------------------------------- |
 | `open`         | Affiche la fenêtre                                                                      |
 | `progress`     | Progression 0–100. Absent : progression simulée                                         |
-| `label`        | Texte pendant la préparation (défaut : « Votre café coule… »)                           |
-| `ready-label`  | Texte quand c'est prêt (défaut : « Votre café est prêt ! »)                             |
+| `lang`         | `fr` ou `en` (défaut : `lang` du parent ou de la page ; autre langue → anglais)         |
+| `label`        | Texte fixe pendant la préparation (défaut : les étapes de la boisson)                   |
+| `ready-label`  | Texte quand c'est prêt (défaut : « Votre cappuccino est prêt ! »)                       |
 | `action-label` | Texte du bouton (défaut : « Déguster ☕ »)                                              |
 | `auto-close`   | Ferme automatiquement N ms après « prêt »                                               |
 | `no-action`    | Masque le bouton « Déguster »                                                           |
@@ -94,13 +96,13 @@ import { LithaCoffeeLoader } from "litha-coffee-loader/react";
 
 ### Méthodes
 
-| Méthode                                        | Description                                   |
-| ---------------------------------------------- | --------------------------------------------- |
-| `show()`                                       | Ouvre et lance le remplissage                 |
-| `complete()`                                   | Termine : le café est prêt                    |
-| `close()`                                      | Ferme (en tendant le verre). Renvoie une promesse |
-| `spill()`                                      | Renverse le verre puis ferme                  |
-| `cancel()`                                     | Annule : ferme et interrompt la tâche         |
+| Méthode                                              | Description                                                                          |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `show()`                                             | Ouvre et lance le remplissage                                                        |
+| `complete()`                                         | Termine : le café est prêt                                                           |
+| `close()`                                            | Ferme (en tendant le verre). Renvoie une promesse                                    |
+| `spill()`                                            | Renverse le verre puis ferme                                                         |
+| `cancel()`                                           | Annule : ferme et interrompt la tâche                                                |
 | `track(promise \| promise[] \| (signal) => promise)` | Affiche le loader pendant la tâche. Avec une fonction : « Réessayer » et « Annuler » |
 
 ### Événements
@@ -120,12 +122,34 @@ litha-coffee-loader {
   --litha-surface: #fffaf3; /* fond de la fenêtre */
   --litha-text: #2a1a12;
   --litha-backdrop: rgb(20 12 8 / 0.55);
+  --litha-backdrop-blur: 3px; /* flou derrière la fenêtre, 0 pour le désactiver */
   --litha-size: 220px; /* taille de la machine */
 }
 litha-coffee-loader::part(action) {
   border-radius: 8px;
 }
 ```
+
+### Textes et langues
+
+Le français et l'anglais sont fournis. La langue vient de l'attribut `lang` de l'élément, d'un parent ou de la page. Pour tout autre texte, la propriété `texts` (ou l'option `texts` de `brew()` et la prop React) remplace ce que vous voulez :
+
+```js
+await brew(chargerEspaceClient(), {
+  texts: {
+    // une liste d'étapes à vous, répartie sur la progression…
+    steps: ["Connexion…", "Récupération des commandes…", "Préparation du tableau de bord…"],
+    ready: "Votre espace client est prêt !", // {drink} = nom de la boisson
+    action: "Entrer",
+    tips: ["Vos factures sont disponibles dans l'onglet « Documents »."],
+    drinks: { cappuccino: "Cappuccino maison" },
+  },
+});
+```
+
+Clés disponibles : `steps` (liste, ou étapes du café : `grinding`, `espresso`, `milk`…), `ready`, `error`, `action`, `retry`, `dismiss`, `cancel`, `cancelled`, `tipTitle`, `screenReady`, `screenError`, `drinks`, `tips`. Les textes complets de chaque langue sont exportés (`LOCALES`) : partez-en pour une nouvelle langue.
+
+**Textes longs** : rien n'est jamais coupé. Les textes passent à la ligne, la fenêtre s'agrandit vers le bas sans déplacer la machine, et le nom de la boisson se réduit ou passe sur deux lignes dans l'écran rond. Pour un rendu soigné, visez moins de 40 caractères pour les étapes et les messages, 20 pour un bouton et 120 pour une anecdote.
 
 Parts disponibles : `dialog`, `stage`, `machine`, `label`, `tip`, `action`, `retry`, `dismiss`, `cancel`.
 

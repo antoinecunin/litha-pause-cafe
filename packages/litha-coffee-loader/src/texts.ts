@@ -1,38 +1,215 @@
 import { type Drink, pouringLayer } from "./drinks";
 
+/** Étapes de préparation, selon ce qui coule dans le verre. */
+export interface CoffeeSteps {
+  grinding: string;
+  preparingChocolate: string;
+  espresso: string;
+  /** Espresso versé sur le lait (latte macchiato). */
+  espressoThroughMilk: string;
+  crema: string;
+  milk: string;
+  foam: string;
+  chocolate: string;
+  other: string;
+}
+
+/** Tous les textes affichés par le loader. `{drink}` est remplacé par le nom de la boisson. */
+export interface LoaderTexts {
+  /**
+   * Étapes affichées pendant la préparation : celles du café, ou une liste à vous
+   * (« Connexion… », « Chargement des données… ») répartie sur la progression.
+   */
+  steps: CoffeeSteps | readonly string[];
+  ready: string;
+  error: string;
+  action: string;
+  retry: string;
+  dismiss: string;
+  cancel: string;
+  /** Message de l'erreur (AbortError) renvoyée quand on annule. */
+  cancelled: string;
+  tipTitle: string;
+  /** Écran de la machine. */
+  screenReady: string;
+  screenError: string;
+  /** Noms des boissons, par identifiant (le nom par défaut de la boisson sinon). */
+  drinks: Record<string, string>;
+  /** Anecdotes affichées pendant les attentes longues. */
+  tips: readonly string[];
+}
+
+/** Textes à remplacer : tout est facultatif, y compris dans `steps` et `drinks`. */
+export type TextsOverride = Partial<Omit<LoaderTexts, "steps" | "drinks">> & {
+  steps?: Partial<CoffeeSteps> | readonly string[];
+  drinks?: Record<string, string>;
+};
+
 /**
- * Anecdotes affichées pendant les attentes longues. Elles viennent de la présentation de
- * Litha Espresso Chartres (sujet du défi) et de son site : rien d'inventé.
+ * Anecdotes : uniquement des faits publiés par Litha (vérifiés le 1er décembre 2026), rien d'inventé.
+ * - présentation du défi Nuit de l'Info 2026 : rémunération équitable, emballages biosourcés,
+ *   Chartres (2021, Le Coudray, fontaines à eau et snacking) ;
+ * - https://www.litha-espresso.fr/ : Vincent Ballot MOF, CO₂ −70 %, Colombie en voilier-cargo,
+ *   cycle de vie dès 2020, plus de 50 agences ;
+ * - https://www.litha-espresso.fr/qualite-du-cafe/ : première éco-torréfaction aux pellets en France,
+ *   pellets locaux issus de déchets, tout en interne ;
+ * - https://www.litha-espresso.fr/demarche-rse/ : 73 % des petits producteurs, café coté en bourse.
+ * Typographie : espace fine insécable avant ! et ? (U+202F), insécable avant : et % (U+00A0).
  */
-export const TIPS: readonly string[] = [
-  "Litha torréfie ses cafés avec des granulés de bois.",
-  "Les cafés Litha traversent l'océan à bord d'un voilier-cargo.",
-  "Les producteurs de café sont rémunérés équitablement.",
-  "Les emballages des cafés Litha sont biosourcés.",
-  "Litha Espresso Chartres accompagne les entreprises d'Eure-et-Loir depuis 2021.",
-  "Chez Litha, les capsules sont compostables.",
-];
+const fr: LoaderTexts = {
+  steps: {
+    grinding: "Mouture des grains…",
+    preparingChocolate: "Préparation du chocolat…",
+    espresso: "Extraction de l'espresso…",
+    espressoThroughMilk: "L'espresso traverse le lait…",
+    crema: "La crema se forme…",
+    milk: "Le lait chaud coule…",
+    foam: "Moussage du lait…",
+    chocolate: "Le chocolat chaud coule…",
+    other: "Préparation…",
+  },
+  ready: "Votre {drink} est prêt !",
+  error: "Oups… tout est renversé !",
+  action: "Déguster ☕",
+  retry: "Réessayer",
+  dismiss: "Fermer",
+  cancel: "Annuler le chargement",
+  cancelled: "Chargement annulé",
+  tipTitle: "Le saviez-vous ?",
+  screenReady: "Prêt ✓",
+  screenError: "Oups !",
+  drinks: {},
+  tips: [
+    "Litha Espresso est la première éco-torréfaction aux pellets de bois de France.",
+    "Grâce aux pellets de bois, Litha réduit de 70\u00a0% les émissions de CO₂ de sa torréfaction.",
+    "Les pellets de Litha viennent d'entreprises locales qui n'utilisent que des déchets.",
+    "Les recettes Litha sont co-développées avec Vincent Ballot, Meilleur Ouvrier de France torréfacteur.",
+    "Litha a importé ses premiers cafés de Colombie à bord d'un voilier-cargo.",
+    "Dès 2020, Litha a analysé le cycle de vie complet d'une tasse de café pour en réduire l'impact.",
+    "Chez Litha, tout se fait en interne\u00a0: choix du café vert, torréfaction, contrôle qualité et conditionnement.",
+    "Litha Espresso privilégie une rémunération équitable des producteurs de café.",
+    "Litha Espresso privilégie des emballages biosourcés.",
+    "Les petits producteurs assurent 73\u00a0% de la production mondiale de café.",
+    "Comme l'or, le café est coté en bourse\u00a0: son prix peut varier très fortement.",
+    "Litha Espresso compte plus de 50 agences partout en France.",
+    "Depuis 2021, Litha Espresso Chartres accompagne les professionnels d'Eure-et-Loir.",
+    "Litha Espresso Chartres est implantée au Coudray, près de Chartres.",
+    "Litha Espresso Chartres propose aussi des fontaines à eau et des coins snacking.",
+  ],
+};
+
+const en: LoaderTexts = {
+  steps: {
+    grinding: "Grinding the beans…",
+    preparingChocolate: "Preparing the chocolate…",
+    espresso: "Pulling the espresso…",
+    espressoThroughMilk: "Espresso seeping through the milk…",
+    crema: "The crema is forming…",
+    milk: "Pouring hot milk…",
+    foam: "Frothing the milk…",
+    chocolate: "Pouring hot chocolate…",
+    other: "Preparing…",
+  },
+  ready: "Your {drink} is ready!",
+  error: "Oops… it all spilled!",
+  action: "Enjoy ☕",
+  retry: "Try again",
+  dismiss: "Close",
+  cancel: "Cancel loading",
+  cancelled: "Loading cancelled",
+  tipTitle: "Did you know?",
+  screenReady: "Ready ✓",
+  screenError: "Oops!",
+  drinks: { chocolat: "Hot chocolate" },
+  tips: [
+    "Litha Espresso is France's first eco-roaster running on wood pellets.",
+    "Thanks to wood pellets, Litha cuts the CO₂ emissions of its roasting by 70%.",
+    "Litha's pellets come from local companies that use nothing but waste.",
+    "Litha's blends are co-developed with Vincent Ballot, a Meilleur Ouvrier de France roaster.",
+    "Litha imported its first Colombian coffees aboard a cargo sailboat.",
+    "In 2020, Litha analysed the full life cycle of a cup of coffee to reduce its impact.",
+    "Litha does everything in-house: green coffee selection, roasting, quality control and packing.",
+    "Litha Espresso favours fair pay for coffee growers.",
+    "Litha Espresso favours bio-based packaging.",
+    "Smallholders grow 73% of the world's coffee.",
+    "Like gold, coffee is traded on the stock market, so its price can swing sharply.",
+    "Litha Espresso has more than 50 branches across France.",
+    "Since 2021, Litha Espresso Chartres has served businesses in Eure-et-Loir.",
+    "Litha Espresso Chartres is based in Le Coudray, near Chartres.",
+    "Litha Espresso Chartres also offers water fountains and snack corners.",
+  ],
+};
+
+/** Langues fournies. Une autre langue : passer tous ses textes via `texts`. */
+export const LOCALES = { fr, en } as const satisfies Record<string, LoaderTexts>;
+export type Locale = keyof typeof LOCALES;
+
+/** Anecdotes Litha en français (compatibilité). */
+export const TIPS: readonly string[] = fr.tips;
+
+/** Langue utilisée pour un code BCP 47 (`fr-CA` → fr) : anglais pour toute langue non fournie, français si aucune. */
+export function localeFor(lang: string | null | undefined): Locale {
+  const code = (lang ?? "").trim().toLowerCase().split("-")[0];
+  if (!code) return "fr";
+  return code in LOCALES ? (code as Locale) : "en";
+}
+
+/** Textes d'une langue, avec les remplacements fournis. */
+export function resolveTexts(locale: Locale, override?: TextsOverride): LoaderTexts {
+  const base = LOCALES[locale];
+  if (!override) return base;
+  return {
+    ...base,
+    ...override,
+    steps: isList(override.steps)
+      ? override.steps
+      : { ...(base.steps as CoffeeSteps), ...override.steps },
+    drinks: { ...base.drinks, ...override.drinks },
+  };
+}
+
+const isList = (steps: unknown): steps is readonly string[] => Array.isArray(steps);
+
+/** Nom affiché d'une boisson. */
+export function drinkName(drink: Drink, texts: LoaderTexts): string {
+  return texts.drinks[drink.id] ?? drink.name;
+}
+
+/**
+ * Message « prêt » : `{drink}` reçoit le nom en minuscule quand c'est un nom fourni par le paquet
+ * (« Votre cappuccino est prêt ! »), tel quel pour un nom personnalisé (marques, majuscules voulues).
+ */
+export function readyText(drink: Drink, texts: LoaderTexts, builtIn: boolean): string {
+  const name = drinkName(drink, texts);
+  return texts.ready.replaceAll("{drink}", builtIn ? name.toLowerCase() : name);
+}
 
 /** Texte de l'étape en cours, d'après ce qui coule dans le verre (progression 0-1). */
-export function stepLabel(drink: Drink, progress: number): string {
+export function stepLabel(
+  drink: Drink,
+  progress: number,
+  steps: LoaderTexts["steps"] = fr.steps,
+): string {
+  if (isList(steps)) {
+    if (steps.length === 0) return "";
+    return steps[Math.min(steps.length - 1, Math.floor(progress * steps.length))] as string;
+  }
   const hasCoffee = drink.layers.some((l) => l.kind === "coffee");
-  if (progress < 0.04) return hasCoffee ? "Mouture des grains…" : "Préparation du chocolat…";
+  if (progress < 0.04) return hasCoffee ? steps.grinding : steps.preparingChocolate;
   const layer = pouringLayer(drink, progress) ?? drink.layers[drink.layers.length - 1];
   const previous = layer ? drink.layers[drink.layers.indexOf(layer) - 1] : undefined;
   switch (layer?.kind) {
     case "coffee":
-      return previous?.kind === "milk"
-        ? "L'espresso traverse le lait…"
-        : "Extraction de l'espresso…";
+      return previous?.kind === "milk" ? steps.espressoThroughMilk : steps.espresso;
     case "crema":
-      return "La crema se forme…";
+      return steps.crema;
     case "milk":
-      return "Le lait chaud coule…";
+      return steps.milk;
     case "foam":
-      return "Moussage du lait…";
+      return steps.foam;
     case "chocolate":
-      return "Le chocolat chaud coule…";
+      return steps.chocolate;
     default:
-      return "Préparation…";
+      return steps.other;
   }
 }
