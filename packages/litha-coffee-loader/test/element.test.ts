@@ -199,6 +199,39 @@ describe("<litha-coffee-loader>", () => {
     expect(document.querySelector("litha-coffee-loader")).toBeNull();
   });
 
+  describe("cas limites (relecture)", () => {
+    it("complete() sur un élément hors du document ne le déclare pas prêt", () => {
+      // sans animation, complete() annonce « prêt » immédiatement
+      vi.stubGlobal("matchMedia", () => ({ matches: true }));
+      const el = document.createElement("litha-coffee-loader") as LithaCoffeeLoader;
+      el.complete();
+      expect(el.state).toBe("closed");
+      vi.unstubAllGlobals();
+    });
+
+    it("un cancel-after vide ou invalide garde le délai par défaut", () => {
+      vi.useFakeTimers();
+      for (const value of ["", "8s", "-5"]) {
+        const el = mount({ open: "", cancelable: "", "cancel-after": value });
+        vi.advanceTimersByTime(1000);
+        expect(shadow(el).querySelector<HTMLButtonElement>(".cancel")?.hidden).toBe(true);
+        vi.advanceTimersByTime(8000);
+        expect(shadow(el).querySelector<HTMLButtonElement>(".cancel")?.hidden).toBe(false);
+        el.remove();
+      }
+    });
+
+    it("un renversement ne ferme pas le loader rouvert entre-temps", async () => {
+      const el = mount({ open: "", progress: "50" });
+      const spilled = el.spill();
+      await vi.waitFor(() => expect(el.state).toBe("spilled"));
+      await el.close();
+      el.show();
+      await spilled;
+      expect(el.state).toBe("brewing");
+    });
+  });
+
   describe("textes et langues", () => {
     const label = (el: LithaCoffeeLoader) => shadow(el).querySelector(".label")?.textContent;
     const stepLabelOf = (el: LithaCoffeeLoader, p: number) =>

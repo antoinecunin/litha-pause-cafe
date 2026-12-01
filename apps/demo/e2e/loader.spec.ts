@@ -122,3 +122,27 @@ test("le thème Noël est accessible", async ({ page }) => {
     .analyze();
   expect(axe.violations).toEqual([]);
 });
+
+test("si le navigateur ferme la fenêtre pendant la préparation, elle revient", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Progression réelle (5 requêtes)" }).click();
+  await expect(brewed(page)).toHaveAttribute("state", "brewing");
+  await brewed(page).evaluate((el) => el.shadowRoot?.querySelector("dialog")?.close());
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(brewed(page)).toHaveAttribute("state", "ready", { timeout: 8000 });
+});
+
+test("un loader déplacé dans la page continue de se remplir", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Chargement de durée inconnue" }).click();
+  await expect(brewed(page)).toHaveAttribute("state", "brewing");
+  const before = await brewed(page).evaluate((el) => {
+    document.querySelector("main")?.append(el); // déplacement : déconnexion puis reconnexion
+    return (el as HTMLElement & { level: number }).level;
+  });
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect
+    .poll(() => brewed(page).evaluate((el) => (el as HTMLElement & { level: number }).level))
+    .toBeGreaterThan(before + 5);
+  await expect(brewed(page)).toHaveAttribute("state", "ready", { timeout: 10000 });
+});

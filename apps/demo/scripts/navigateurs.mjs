@@ -48,7 +48,7 @@ for (const [label, type] of [
   for (const [name, drink, sugar, button, theme, times] of scenarios) {
     await page.goto(url);
     await page.getByRole("radio", { name: theme }).check();
-    await page.locator("select").selectOption(drink);
+    await page.getByLabel("Boisson").selectOption(drink);
     await page.getByLabel(/Sucres/).fill(String(sugar));
     await page.getByRole("button", { name: button }).click();
     const start = Date.now();

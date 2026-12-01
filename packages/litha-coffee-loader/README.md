@@ -13,7 +13,7 @@ Une fenêtre de chargement où une machine **Litha Espresso** prépare votre boi
 - **Sucre** : 0 à 3 morceaux, affichés sur l'écran comme sur une vraie machine, qui plongent dans le verre avec éclaboussure
 
 - **Fonctionne partout** : Web Component standard, compatible React, Vue, Svelte, Angular ou HTML simple
-- **Léger** : < 16 kB (minifié + brotli, illustration comprise), zéro dépendance
+- **Léger** : < 17 kB (minifié + brotli, illustration comprise), zéro dépendance
 - **Accessible** : vraie modale (`<dialog>`), `role="progressbar"`, annonces lecteur d'écran, focus géré, respect de `prefers-reduced-motion`
 - **Progression réelle ou simulée** : suivez vos promesses, ou laissez la machine estimer
 - **Français et anglais** : la langue de la page est suivie automatiquement ; tous les textes sont remplaçables

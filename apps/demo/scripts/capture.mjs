@@ -15,7 +15,7 @@ const shot = (name) =>
 async function scenario(prefix, drink, sugar, button, times, theme = "Litha") {
   await page.goto(url);
   await page.getByRole("radio", { name: theme }).check();
-  await page.locator("select").selectOption(drink);
+  await page.getByLabel("Boisson").selectOption(drink);
   await page.getByLabel(/Sucres/).fill(String(sugar));
   await page.getByRole("button", { name: button }).click();
   const start = Date.now();
