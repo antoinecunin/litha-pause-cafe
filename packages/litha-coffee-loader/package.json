@@ -17,7 +17,8 @@
   "sideEffects": true,
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "ARCHITECTURE.md"
   ],
   "exports": {
     ".": {

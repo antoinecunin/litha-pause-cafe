@@ -2,7 +2,7 @@
 // Usage : node scripts/navigateurs.mjs [url] [dossier]
 import { chromium, firefox, webkit } from "@playwright/test";
 
-const url = process.argv[2] ?? "http://localhost:5174";
+const url = process.argv[2] ?? "http://localhost:5173";
 const out = process.argv[3] ?? "captures/navigateurs";
 
 const scenarios = [

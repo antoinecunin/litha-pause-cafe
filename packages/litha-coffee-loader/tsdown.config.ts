@@ -8,5 +8,5 @@ export default defineConfig({
   dts: true,
   minify: true,
   sourcemap: true,
-  external: ["react", "react/jsx-runtime"],
+  deps: { neverBundle: ["react", "react/jsx-runtime"] },
 });

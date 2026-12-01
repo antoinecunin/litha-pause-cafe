@@ -2,7 +2,7 @@
 // Usage : node scripts/capture.mjs [url] [dossier]
 import { chromium } from "@playwright/test";
 
-const url = process.argv[2] ?? "http://localhost:5174";
+const url = process.argv[2] ?? "http://localhost:5173";
 const out = process.argv[3] ?? "captures";
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 900, height: 900 }, deviceScaleFactor: 2 });
