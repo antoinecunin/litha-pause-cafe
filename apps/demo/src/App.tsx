@@ -1,5 +1,5 @@
-import { brew } from "litha-coffee-loader";
-import { LithaCoffeeLoader } from "litha-coffee-loader/react";
+import { brew } from "litha-pause-cafe";
+import { LithaCoffeeLoader } from "litha-pause-cafe/react";
 import { useState } from "react";
 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -136,7 +136,7 @@ export function App() {
           pas les performances.
         </h1>
         <p className="lead">
-          <code>litha-coffee-loader</code> transforme vos temps de chargement en pause-café : une
+          <code>litha-pause-cafe</code> transforme vos temps de chargement en pause-café : une
           machine Litha remplit votre verre au rythme de vos requêtes. Un Web Component léger,
           utilisable avec React, Vue, Svelte, Angular ou du HTML simple.
         </p>
@@ -221,7 +221,7 @@ export function App() {
           <article>
             <h3>JavaScript</h3>
             <pre>
-              <code>{`import { brew } from "litha-coffee-loader";
+              <code>{`import { brew } from "litha-pause-cafe";
 
 const data = await brew(
   fetch("/api/menu").then((r) => r.json())
@@ -231,7 +231,7 @@ const data = await brew(
           <article>
             <h3>HTML</h3>
             <pre>
-              <code>{`<script type="module" src="https://esm.sh/litha-coffee-loader"></script>
+              <code>{`<script type="module" src="https://esm.sh/litha-pause-cafe"></script>
 
 <litha-coffee-loader open progress="40">
 </litha-coffee-loader>`}</code>
@@ -240,7 +240,7 @@ const data = await brew(
           <article>
             <h3>React</h3>
             <pre>
-              <code>{`import { LithaCoffeeLoader } from "litha-coffee-loader/react";
+              <code>{`import { LithaCoffeeLoader } from "litha-pause-cafe/react";
 
 <LithaCoffeeLoader open={loading} progress={pct}
   done={pct === 100} onClose={() => setLoading(false)} />`}</code>

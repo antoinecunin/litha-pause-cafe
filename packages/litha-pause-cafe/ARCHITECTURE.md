@@ -1,4 +1,4 @@
-# Architecture de litha-coffee-loader
+# Architecture de litha-pause-cafe
 
 Ce document explique comment le composant fonctionne de l'intérieur, pour le modifier sans le casser. L'utilisation est décrite dans le [README](./README.md).
 

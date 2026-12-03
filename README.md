@@ -1,12 +1,12 @@
 # Litha : Nuit de l'Info 2026
 
-Défi **Litha Coffee Loading** : paquet npm `litha-coffee-loader` + page de démo.
+Défi **Litha Coffee Loading** : paquet npm `litha-pause-cafe` + page de démo.
 
-- [Documentation du paquet](packages/litha-coffee-loader/README.md) (utilisation, API, personnalisation)
-- [Architecture](packages/litha-coffee-loader/ARCHITECTURE.md) (fonctionnement interne, pour contribuer)
+- [Documentation du paquet](packages/litha-pause-cafe/README.md) (utilisation, API, personnalisation)
+- [Architecture](packages/litha-pause-cafe/ARCHITECTURE.md) (fonctionnement interne, pour contribuer)
 
 ```
-packages/litha-coffee-loader   le paquet publié sur npm
+packages/litha-pause-cafe   le paquet publié sur npm
 apps/demo                      la page de démo (Vite + React)
 ```
 
@@ -27,4 +27,4 @@ TypeScript strict · Biome (lint + format, règles a11y) · Vitest + happy-dom �
 
 ## Licence
 
-Code sous licence [MIT](LICENSE). Le logo Litha Espresso (`packages/litha-coffee-loader/src/logo.ts`) n'en fait pas partie : il reste la propriété de Litha Espresso.
+Code sous licence [MIT](LICENSE). Le logo Litha Espresso (`packages/litha-pause-cafe/src/logo.ts`) n'en fait pas partie : il reste la propriété de Litha Espresso.

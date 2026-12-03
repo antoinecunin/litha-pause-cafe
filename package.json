@@ -15,7 +15,7 @@
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "e2e": "pnpm --filter @litha/demo e2e",
-    "verify": "pnpm check && pnpm typecheck && pnpm test && pnpm build && pnpm --filter litha-coffee-loader lint:pkg && pnpm e2e"
+    "verify": "pnpm check && pnpm typecheck && pnpm test && pnpm build && pnpm --filter litha-pause-cafe lint:pkg && pnpm e2e"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",

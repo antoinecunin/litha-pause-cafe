@@ -20,9 +20,9 @@ importers:
 
   apps/demo:
     dependencies:
-      litha-coffee-loader:
+      litha-pause-cafe:
         specifier: workspace:*
-        version: link:../../packages/litha-coffee-loader
+        version: link:../../packages/litha-pause-cafe
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -49,7 +49,7 @@ importers:
         specifier: ^8.4.0
         version: 8.4.0(@types/node@26.6.11)
 
-  packages/litha-coffee-loader:
+  packages/litha-pause-cafe:
     devDependencies:
       '@arethetypeswrong/cli':
         specifier: ^0.18.5

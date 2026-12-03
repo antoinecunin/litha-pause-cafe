@@ -3,8 +3,8 @@
   "compilerOptions": {
     "types": ["vite/client"],
     "paths": {
-      "litha-coffee-loader": ["../../packages/litha-coffee-loader/src/index.ts"],
-      "litha-coffee-loader/react": ["../../packages/litha-coffee-loader/src/react.tsx"]
+      "litha-pause-cafe": ["../../packages/litha-pause-cafe/src/index.ts"],
+      "litha-pause-cafe/react": ["../../packages/litha-pause-cafe/src/react.tsx"]
     }
   },
   "include": ["src", "e2e", "vite.config.ts", "playwright.config.ts"]

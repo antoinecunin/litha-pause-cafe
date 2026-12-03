@@ -1,4 +1,4 @@
-# litha-coffee-loader ☕
+# litha-pause-cafe ☕
 
 > Faites couler le café, pas les performances.
 
@@ -27,7 +27,7 @@ Côté technique :
 ## Installation
 
 ```sh
-npm install litha-coffee-loader
+npm install litha-pause-cafe
 ```
 
 ## Utilisation
@@ -37,7 +37,7 @@ npm install litha-coffee-loader
 `brew()` affiche le loader pendant une tâche, le retire à la fin et renvoie le résultat de la tâche.
 
 ```js
-import { brew } from "litha-coffee-loader";
+import { brew } from "litha-pause-cafe";
 
 // une promesse : progression simulée
 const menu = await brew(fetch("/api/menu").then((r) => r.json()));
@@ -58,7 +58,7 @@ const report = await brew((signal) => fetch("/api/report", { signal }).then((r) 
 ### En HTML
 
 ```html
-<script type="module" src="https://esm.sh/litha-coffee-loader"></script>
+<script type="module" src="https://esm.sh/litha-pause-cafe"></script>
 
 <litha-coffee-loader id="loader" drink="cappuccino" sugar="1"></litha-coffee-loader>
 <script type="module">
@@ -75,7 +75,7 @@ Sans `progress`, la progression est simulée jusqu'à `complete()`.
 ### En React
 
 ```jsx
-import { LithaCoffeeLoader } from "litha-coffee-loader/react";
+import { LithaCoffeeLoader } from "litha-pause-cafe/react";
 
 <LithaCoffeeLoader
   open={loading}
@@ -86,7 +86,7 @@ import { LithaCoffeeLoader } from "litha-coffee-loader/react";
 />;
 ```
 
-`brew()` est aussi exporté par `litha-coffee-loader/react`. Compatible React 18 et 19.
+`brew()` est aussi exporté par `litha-pause-cafe/react`. Compatible React 18 et 19.
 
 ## Comportement
 
