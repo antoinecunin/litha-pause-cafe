@@ -24,3 +24,7 @@ Scripts de captures (avec la démo lancée) : `node apps/demo/scripts/navigateur
 ## Kit qualité
 
 TypeScript strict · Biome (lint + format, règles a11y) · Vitest + happy-dom · Playwright + axe-core (Chrome, Firefox, WebKit, Android et iPhone simulés) · publint + attw + size-limit (qualité du paquet npm) · lefthook (format au commit, typecheck au push) · GitHub Actions.
+
+## Licence
+
+Code sous licence [MIT](LICENSE). Le logo Litha Espresso (`packages/litha-coffee-loader/src/logo.ts`) n'en fait pas partie : il reste la propriété de Litha Espresso.

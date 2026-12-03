@@ -17,6 +17,7 @@
   "sideEffects": true,
   "files": [
     "dist",
+    "LICENSE",
     "README.md",
     "ARCHITECTURE.md"
   ],
