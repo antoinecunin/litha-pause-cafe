@@ -30,13 +30,19 @@ export interface LoaderTexts {
   /** Message de l'erreur (AbortError) renvoyée quand on annule. */
   cancelled: string;
   tipTitle: string;
-  /** Écran de la machine. */
+  /** Bouton du son (ambiance sonore activée par `sound`). */
+  mute: string;
+  unmute: string;
+  /** Écran de la machine ; `screenBusy` remplace le pourcentage quand la durée est inconnue. */
+  screenBusy: string;
   screenReady: string;
   screenError: string;
   /** Noms des boissons, par identifiant (le nom par défaut de la boisson sinon). */
   drinks: Record<string, string>;
-  /** Anecdotes affichées pendant les attentes longues. */
+  /** Anecdotes affichées pendant les attentes longues, sous le titre `tipTitle`. */
   tips: readonly string[];
+  /** Traits d'humour, en alternance avec les anecdotes. */
+  jokes: readonly string[];
 }
 
 /** Textes à remplacer : tout est facultatif, y compris dans `steps` et `drinks`. */
@@ -76,6 +82,9 @@ const fr: LoaderTexts = {
   cancel: "Annuler le chargement",
   cancelled: "Chargement annulé",
   tipTitle: "Le saviez-vous ?",
+  mute: "Couper le son",
+  unmute: "Activer le son",
+  screenBusy: "En cours…",
   screenReady: "Prêt ✓",
   screenError: "Oups !",
   drinks: {},
@@ -95,6 +104,18 @@ const fr: LoaderTexts = {
     "Depuis 2021, Litha Espresso Chartres accompagne les professionnels d'Eure-et-Loir.",
     "Litha Espresso Chartres est implantée au Coudray, près de Chartres.",
     "Litha Espresso Chartres propose aussi des fontaines à eau et des coins snacking.",
+  ],
+  jokes: [
+    "Aucun café n'a été renversé pendant ce chargement. Pour l'instant.",
+    "Un collègue approche\u202f? Dites que ça compile.",
+    "Souffler sur l'écran ne refroidira pas le café. On a vérifié.",
+    "C'est le bon moment pour avoir l'air concentré.",
+    "Recharger la page n'a jamais fait couler un café plus vite.",
+    "Votre dernier café a refroidi à côté du clavier. Celui-ci a ses chances.",
+    "Le serveur aussi aurait bien pris un café.",
+    "Pour une vraie tasse, il faudra quand même se lever.",
+    "Regarder la machine ne l'accélère pas, mais personne n'a jamais pu s'en empêcher.",
+    "«\u00a0Chez moi, ça coule\u00a0», a répondu le développeur.",
   ],
 };
 
@@ -118,6 +139,9 @@ const en: LoaderTexts = {
   cancel: "Cancel loading",
   cancelled: "Loading cancelled",
   tipTitle: "Did you know?",
+  mute: "Mute",
+  unmute: "Unmute",
+  screenBusy: "Brewing…",
   screenReady: "Ready ✓",
   screenError: "Oops!",
   drinks: { chocolat: "Hot chocolate" },
@@ -137,6 +161,18 @@ const en: LoaderTexts = {
     "Since 2021, Litha Espresso Chartres has served businesses in Eure-et-Loir.",
     "Litha Espresso Chartres is based in Le Coudray, near Chartres.",
     "Litha Espresso Chartres also offers water fountains and snack corners.",
+  ],
+  jokes: [
+    "No coffee was spilled during this loading. So far.",
+    "Someone coming? Tell them it's compiling.",
+    "Blowing on the screen won't cool the coffee. We checked.",
+    "Now is a good time to look focused.",
+    "Reloading the page has never made a coffee pour faster.",
+    "Your last coffee went cold next to the keyboard. This one has a chance.",
+    "The server could have used a coffee too.",
+    "For an actual cup, you will still have to stand up.",
+    "Watching the machine doesn't speed it up, yet nobody has ever looked away.",
+    '"It pours on my machine," said the developer.',
   ],
 };
 
@@ -161,6 +197,8 @@ export function resolveTexts(locale: Locale, override?: TextsOverride): LoaderTe
   return {
     ...base,
     ...override,
+    // vos anecdotes remplacent aussi nos traits d'humour
+    jokes: override.jokes ?? (override.tips ? [] : base.jokes),
     steps: isList(override.steps)
       ? override.steps
       : { ...(base.steps as CoffeeSteps), ...override.steps },

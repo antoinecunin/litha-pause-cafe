@@ -17,6 +17,7 @@ Un **Web Component** (`<litha-coffee-loader>`) avec Shadow DOM, sans dépendance
 | `drinks.ts`      | Les boissons : couches (du bas vers le haut) et finition                                  | non   |
 | `art.ts`         | Dessins des finitions (latte art, cacao, guimauves)                                       | non   |
 | `effects.ts`     | Animations ponctuelles : sucre, éclaboussure, gouttes                                     | oui   |
+| `sound.ts`       | Ambiance sonore facultative (Web Audio), créée seulement avec `sound`                     | oui   |
 | `screen-text.ts` | Textes de l'écran rond : réduction de la police, nom sur deux lignes                      | oui   |
 | `progress.ts`    | Courbe de la progression simulée                                                          | non   |
 | `texts.ts`       | Textes (français, anglais), remplacements, étapes de préparation                          | non   |
@@ -52,10 +53,10 @@ Règles à respecter :
 
 Deux valeurs :
 
-- `#target` : la progression logique (0–100), donnée par `progress`, par `track()` ou par la **simulation** ;
+- `#target` : la progression logique (0–100), donnée par `progress`, par `track()` ou, si la durée est inconnue, par la **simulation** ;
 - `#shown` : ce qui est affiché ; à chaque image, elle rattrape la cible de 12 % de l'écart (mouvement fluide même si la progression avance par à-coups).
 
-La simulation (`progress.ts`) suit `p = départ + reste × t / (t + 3 s)` : la moitié du chemin en 3 s, 90 % vers 27 s, 95 % vers 1 min. Elle ralentit sans jamais s'arrêter et plafonne à 99 % : seule la vraie fin remplit le verre.
+La simulation (`progress.ts`) suit `p = départ + reste × t / (t + 3 s)` : la moitié du chemin en 3 s, 90 % vers 27 s, 95 % vers 1 min. Elle ralentit sans jamais s'arrêter et plafonne à 99 % : seule la vraie fin remplit le verre. Cette valeur ne sert qu'au dessin du verre : sans progression réelle (`#indeterminate`), l'écran affiche « En cours… » avec un arc qui tourne, et la `progressbar` n'a pas d'`aria-valuenow`.
 
 ## Boucle d'animation et rendu
 
@@ -106,7 +107,7 @@ Les anecdotes doivent rester **vérifiables** : la source de chacune est notée 
 ## Accessibilité
 
 - Vraie modale (`<dialog>` + `showModal()`) : focus piégé, reste de la page inerte.
-- `role="progressbar"` avec `aria-valuenow` et `aria-valuetext` ; le texte d'étape est une région `aria-live="polite"`.
+- `role="progressbar"` avec `aria-valuenow` (absent si la durée est inconnue) et `aria-valuetext` ; le texte d'étape est une région `aria-live="polite"`.
 - Le focus va sur « Déguster » quand c'est prêt, sur « Réessayer » après une erreur.
 - `prefers-reduced-motion` : animations CSS coupées, pas de renversement animé ni de sucre qui saute.
 - Contrastes vérifiés par axe dans les tests (thèmes Litha et Noël).

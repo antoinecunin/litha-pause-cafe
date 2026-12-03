@@ -1,6 +1,6 @@
 /**
  * Styles du shadow DOM. Personnalisation publique via les variables CSS --litha-*
- * (sur l'élément ou un ancêtre) et via ::part(dialog|stage|machine|label|tip|action|retry|dismiss|cancel).
+ * (sur l'élément) et via ::part(dialog|stage|machine|label|tip|action|retry|dismiss|cancel|sound).
  */
 export const styles = /* css */ `
 :host {
@@ -12,10 +12,11 @@ export const styles = /* css */ `
   --litha-radius: 24px;
   --litha-size: 280px;
   --litha-font: Poppins, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --litha-metal-light: #eef0f2;
+  /* une seule couleur suffit pour repeindre la machine : les nuances en découlent */
   --litha-metal: #c9cdd2;
-  --litha-metal-dark: #9aa0a7;
-  --litha-metal-shadow: #6f757c;
+  --litha-metal-light: color-mix(in srgb, var(--litha-metal), #fff 68%);
+  --litha-metal-dark: color-mix(in srgb, var(--litha-metal), #000 23%);
+  --litha-metal-shadow: color-mix(in srgb, var(--litha-metal), #000 44%);
   --litha-screen: #0c0d0f;
   --litha-screen-ui: #f5c400;
   --litha-coffee: #2b160c;
@@ -46,7 +47,7 @@ dialog {
   box-sizing: border-box;
   overflow: visible;
   /* haut fixe plutôt que centré : un texte plus long agrandit la fenêtre vers le bas, la machine ne bouge pas */
-  margin-block: max(12px, calc(50dvh - 235px)) auto;
+  margin-block: max(8px, calc(50dvh - 255px)) auto;
 }
 /* la fenêtre reçoit le focus tant qu'aucun bouton n'est affiché : pas de contour (WebKit en dessine un) */
 dialog:focus { outline: none; }
@@ -57,7 +58,8 @@ dialog[open] { animation: pop-in 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.25); }
 dialog::backdrop { background: var(--litha-backdrop); backdrop-filter: blur(var(--litha-backdrop-blur, 3px)); }
 :host([state="ready"]) dialog::backdrop { cursor: pointer; }
 
-.stage { position: relative; z-index: 1; width: var(--litha-size); max-width: 100%; margin: 0 auto 10px; }
+/* écran bas (téléphone couché) : la machine rétrécit pour que les boutons restent visibles */
+.stage { position: relative; z-index: 1; width: min(var(--litha-size), max(110px, 70dvh - 130px)); max-width: 100%; margin: 0 auto 10px; }
 .machine { width: 100%; height: auto; display: block; overflow: visible; }
 :host([theme="noel"]) .stage { margin-top: 30px; }
 
@@ -68,7 +70,7 @@ dialog::backdrop { background: var(--litha-backdrop); backdrop-filter: blur(var(
   position: absolute; top: -8px; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%;
   background: #fff; opacity: 0.8; animation: snow var(--d) var(--delay) linear infinite;
 }
-.label, .footer, .cancel { position: relative; z-index: 1; }
+.label, .footer { position: relative; z-index: 1; }
 
 .label { margin: 0 0 8px; font-size: 1.05rem; font-weight: 600; min-height: 1.5em; text-wrap: balance; overflow-wrap: anywhere; }
 /* zone du bas, hauteur fixe : anecdote pendant l'attente, boutons ensuite (la fenêtre ne saute pas) */
@@ -80,15 +82,18 @@ dialog::backdrop { background: var(--litha-backdrop); backdrop-filter: blur(var(
 :host([theme="noel"]) .tip-title { color: #f3b8bd; }
 .buttons { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; max-width: 100%; }
 .action.secondary { background: transparent; color: var(--litha-text); box-shadow: inset 0 0 0 2px currentColor; }
-.cancel {
-  position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; padding: 7px; border: none;
+.corner {
+  position: absolute; z-index: 1; top: 10px; width: 34px; height: 34px; padding: 7px; border: none;
   border-radius: 50%; background: transparent; color: var(--litha-text); opacity: 0.55; cursor: pointer;
   animation: fade-in 0.4s;
 }
-.cancel:hover { opacity: 1; background: rgb(127 127 127 / 0.15); }
-.cancel:focus-visible { outline: 2px solid var(--litha-accent); opacity: 1; }
-.cancel[hidden] { display: none; }
-.cancel svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.cancel { right: 10px; }
+.sound { left: 10px; }
+.sound.muted .sound-on, .sound:not(.muted) .sound-off { display: none; }
+.corner:hover { opacity: 1; background: rgb(127 127 127 / 0.15); }
+.corner:focus-visible { outline: 2px solid var(--litha-accent); opacity: 1; }
+.corner[hidden] { display: none; }
+.corner svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .action {
   font: inherit; font-weight: 600; padding: 11px 24px; border-radius: 999px; border: none; cursor: pointer;
   background: var(--litha-accent); color: var(--litha-accent-contrast);
@@ -107,11 +112,20 @@ dialog::backdrop { background: var(--litha-backdrop); backdrop-filter: blur(var(
 .screen { fill: var(--litha-screen); }
 .ring-track { fill: none; stroke: rgb(255 255 255 / 0.08); stroke-width: 3; }
 .ring { fill: none; stroke: var(--litha-screen-ui); stroke-width: 3.5; stroke-linecap: round; transition: stroke 0.3s; }
+/* durée inconnue : un arc qui tourne, sans valeur */
+.ring.busy { stroke-dasharray: 95 257; stroke-dashoffset: 0; transform-origin: 141px 108px; transform: rotate(-90deg); animation: spin 1.8s linear infinite; }
 .screen-glare { fill: none; stroke: rgb(255 255 255 / 0.1); stroke-width: 7; stroke-linecap: round; }
 .screen-name { fill: #fff; font: 600 13px var(--litha-font); }
 .screen-value { fill: var(--litha-screen-ui); font: 700 17px var(--litha-font); font-variant-numeric: tabular-nums; }
 .cup-outline { fill: none; stroke: #fff; stroke-width: 1.6; stroke-linejoin: round; }
 .cup-fill { fill: var(--litha-crema); transform-box: fill-box; transform-origin: bottom; transform: scaleY(var(--fill, 0)); }
+.hopper-back { fill: rgb(60 40 28 / 0.28); }
+.hopper { fill: rgb(255 255 255 / 0.1); stroke: var(--litha-metal-dark); stroke-width: 1.5; }
+.hopper-shine { stroke: rgb(255 255 255 / 0.55); stroke-width: 3; stroke-linecap: round; }
+.hopper-lid { fill: #1b1c1f; }
+#bean ellipse { fill: #54301b; stroke: #2b160c; stroke-width: 0.8; }
+#bean path { fill: none; stroke: #2b160c; stroke-width: 1.1; stroke-linecap: round; }
+:host([state="brewing"]) .grinding { animation: shake 0.16s linear infinite; }
 .head { fill: #1b1c1f; }
 .head-shine { fill: rgb(255 255 255 / 0.12); }
 .spout-ring { fill: none; stroke: url(#g-chrome); stroke-width: 4.5; }
@@ -178,6 +192,8 @@ dialog::backdrop { background: var(--litha-backdrop); backdrop-filter: blur(var(
 :host([state="ready"]) .ring, :host([state="serving"]) .ring { stroke: #3ddc84; }
 :host([state="ready"]) .screen-value, :host([state="serving"]) .screen-value { fill: #3ddc84; }
 
+@keyframes spin { to { transform: rotate(270deg); } }
+@keyframes shake { 25% { transform: translate(0.7px, 0.5px); } 75% { transform: translate(-0.7px, 0.9px); } }
 @keyframes flow { to { stroke-dashoffset: -11; } }
 @keyframes bubble { 0% { opacity: 0; transform: translateY(0); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-40px); } }
 @keyframes steam { 0% { opacity: 0; transform: translateY(6px); } 40% { opacity: 0.75; } 100% { opacity: 0; transform: translateY(-14px); } }

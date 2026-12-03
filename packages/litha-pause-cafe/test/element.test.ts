@@ -134,6 +134,46 @@ describe("<litha-coffee-loader>", () => {
     expect(tip?.textContent).toContain("Le saviez-vous\u202f?");
   });
 
+  it("alterne humour et anecdotes ; des anecdotes personnalisées remplacent les deux", () => {
+    vi.useFakeTimers();
+    const el = mount({ open: "" });
+    const text = () => shadow(el).querySelector(".tip-text")?.textContent;
+    const title = () => shadow(el).querySelector<HTMLElement>(".tip-title");
+    vi.advanceTimersByTime(2600);
+    expect(el.texts.jokes).toContain(text());
+    expect(title()?.hidden).toBe(true);
+    vi.advanceTimersByTime(6000);
+    expect(el.texts.tips).toContain(text());
+    expect(title()?.hidden).toBe(false);
+
+    const custom = mount();
+    custom.texts = { tips: ["La mienne."] };
+    expect(custom.texts.jokes).toEqual([]);
+  });
+
+  it("durée inconnue : ni pourcentage à l'écran, ni aria-valuenow", () => {
+    const el = mount({ open: "" });
+    const bar = shadow(el).querySelector("[role=progressbar]");
+    expect(shadow(el).querySelector(".screen-value")?.textContent).toBe("En cours…");
+    expect(bar?.hasAttribute("aria-valuenow")).toBe(false);
+    el.progress = 30;
+    expect(bar?.getAttribute("aria-valuenow")).toBe("30");
+  });
+
+  it("une fonction peut donner sa progression réelle, oubliée au chargement suivant", async () => {
+    const el = mount({ "auto-close": "1" });
+    const result = await el.track(async (_signal, report) => {
+      report(40);
+      expect(el.progress).toBe(40);
+      report(100);
+      expect(el.state).toBe("brewing"); // prêt seulement quand la promesse est tenue
+      return "ok";
+    });
+    expect(result).toBe("ok");
+    await vi.waitFor(() => expect(el.state).toBe("closed"), { timeout: 4000 });
+    expect(el.progress).toBeNull();
+  });
+
   it("propose « Réessayer » après une erreur et relance la tâche", async () => {
     vi.useFakeTimers();
     const el = mount();

@@ -20,6 +20,8 @@ export interface SugarScene {
   brewing(): boolean;
   /** Surface actuelle du liquide (elle monte pendant la chute). */
   surface(): { y: number; kind: Layer["kind"] };
+  /** Le morceau touche le liquide. */
+  splashed(): void;
 }
 
 /** Hauteur d'apparition du morceau, à côté du bec. */
@@ -93,6 +95,7 @@ export function dropSugar(scene: SugarScene, n: number): void {
 /** Éclaboussure : gouttes projetées qui retombent vers le centre du verre, et deux ondes. */
 function splash(scene: SugarScene, x: number): void {
   if (!scene.brewing()) return;
+  scene.splashed();
   const { y, kind } = scene.surface();
   const color =
     kind === "coffee" || kind === "chocolate" ? "var(--litha-crema)" : LAYER_COLOR[kind];

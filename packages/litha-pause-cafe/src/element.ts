@@ -14,6 +14,7 @@ import {
 import { GLASS, machineSvg, PIVOT, RING_LENGTH } from "./machine";
 import { SIM_STEP_MS, simulatedProgress } from "./progress";
 import { fitName, fitText } from "./screen-text";
+import { type CoffeeSound, startSound } from "./sound";
 import { styles } from "./styles";
 import {
   drinkName,
@@ -37,23 +38,31 @@ export interface LithaEventMap {
   "litha-close": CustomEvent<void>;
 }
 
-/** Tâche suivie : promesse, ou fonction (relançable, reçoit un signal d'annulation). */
-export type Task<T> = Promise<T> | ((signal: AbortSignal) => Promise<T>);
+/**
+ * Tâche suivie : promesse, ou fonction relançable. La fonction reçoit un signal d'annulation et
+ * `report(0-100)`, à appeler si elle connaît sa progression réelle.
+ */
+export type Task<T> =
+  | Promise<T>
+  | ((signal: AbortSignal, report: (percent: number) => void) => Promise<T>);
 
 /** Moments (fraction du remplissage) où tombent les sucres. */
 const SUGAR_AT = [0.3, 0.52, 0.72];
 /** Durée de la sortie « on vous tend le verre », et de la fermeture simple. */
 const SERVE_MS = 750;
 const LEAVE_MS = 220;
-/** Première anecdote après ce délai, puis une nouvelle à intervalle régulier. */
-const TIP_DELAY_MS = 3500;
-const TIP_EVERY_MS = 6500;
+/** Premier message d'attente (trait d'humour, puis anecdote en alternance) après ce délai, puis à intervalle régulier. */
+const TIP_DELAY_MS = 2500;
+const TIP_EVERY_MS = 6000;
 /** Délai par défaut avant de proposer d'annuler (une attente de plus de ~10 s doit être interruptible). */
 const CANCEL_AFTER_MS = 8000;
 /** Le renversement ne bloque jamais plus longtemps que ça avant la suite (choix ou fermeture). */
 const SPILL_MAX_MS = 4000;
 /** Vitesse à laquelle le niveau affiché rattrape la cible (fraction de l'écart par image). */
 const EASE_PER_FRAME = 0.12;
+
+/** Son coupé par l'utilisateur : vaut pour tous les loaders de la page. */
+let muted = false;
 
 // Permet d'importer le module côté serveur (SSR) sans planter : HTMLElement n'y existe pas.
 const Base: typeof HTMLElement =
@@ -74,7 +83,10 @@ const TEMPLATE = `
         <button part="dismiss" class="action secondary" type="button" hidden></button>
       </div>
     </div>
-    <button part="cancel" class="cancel" type="button" hidden>
+    <button part="sound" class="corner sound" type="button" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z"/><path class="sound-on" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="sound-off" d="m16 9.5 5 5m0-5-5 5"/></svg>
+    </button>
+    <button part="cancel" class="corner cancel" type="button" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
     </button>
   </dialog>`;
@@ -93,7 +105,9 @@ function queryParts(root: ShadowRoot) {
     retry: $<HTMLButtonElement>(".retry"),
     dismiss: $<HTMLButtonElement>(".secondary"),
     cancel: $<HTMLButtonElement>(".cancel"),
+    sound: $<HTMLButtonElement>(".sound"),
     // machine
+    beans: $<SVGGElement>(".beans"),
     cup: $<SVGGElement>(".cup"),
     glassGroup: $<SVGGElement>(".glass-group"),
     glassClip: $<SVGPathElement>(".glass-clip-path"),
@@ -120,9 +134,9 @@ function queryParts(root: ShadowRoot) {
  * `<litha-coffee-loader>` : fenêtre modale de chargement où une machine Litha Espresso prépare
  * une boisson au rythme de la progression.
  *
- * Attributs : `open`, `progress` (0-100 ; absent = progression simulée), `drink` (id ou `random`),
+ * Attributs : `open`, `progress` (0-100 ; absent = durée inconnue), `drink` (id ou `random`),
  * `sugar` (0-3), `theme` (`noel`), `lang`, `label`, `ready-label`, `error-label`, `action-label`,
- * `auto-close` (ms), `no-action`, `no-tips`, `no-retry`, `cancelable`, `cancel-after` (ms).
+ * `auto-close` (ms), `no-action`, `no-tips`, `no-retry`, `cancelable`, `cancel-after` (ms), `sound`.
  * Reflété : `state` (closed, brewing, ready, serving, spilled).
  */
 export class LithaCoffeeLoader extends Base {
@@ -137,6 +151,7 @@ export class LithaCoffeeLoader extends Base {
     "error-label",
     "action-label",
     "no-action",
+    "sound",
   ];
 
   #ui!: ReturnType<typeof queryParts>;
@@ -150,6 +165,8 @@ export class LithaCoffeeLoader extends Base {
   #shown = 0;
   /** complete() appelé : on attend que le verre soit plein pour annoncer « prêt ». */
   #completing = false;
+  /** `progress` a été rempli par track() : à effacer à la fermeture, pas celui de l'application. */
+  #trackedProgress = false;
   #simTimer: ReturnType<typeof setInterval> | undefined;
   #raf = 0;
 
@@ -169,10 +186,11 @@ export class LithaCoffeeLoader extends Base {
   /** Textes résolus (langue + remplacements), recalculés quand l'une ou l'autre change. */
   #texts: LoaderTexts | undefined;
   #tipTimer: ReturnType<typeof setTimeout> | undefined;
-  #tipIndex = 0;
   #cancelTimer: ReturnType<typeof setTimeout> | undefined;
   #autoCloseTimer: ReturnType<typeof setTimeout> | undefined;
   #canCancel = false;
+
+  #sound: CoffeeSound | undefined;
 
   // tâche suivie et fermeture
   #abort: AbortController | undefined;
@@ -194,12 +212,17 @@ export class LithaCoffeeLoader extends Base {
       fx: ui.fx,
       brewing: () => this.state === "brewing",
       surface: () => this.#surface,
+      splashed: () => this.#sound?.plop(),
     };
 
     ui.action.addEventListener("click", () => void this.close());
     ui.retry.addEventListener("click", () => this.#retryChoice?.(true));
     ui.dismiss.addEventListener("click", () => this.#retryChoice?.(false));
     ui.cancel.addEventListener("click", () => this.cancel());
+    ui.sound.addEventListener("click", () => {
+      muted = !muted;
+      this.#syncSound();
+    });
     // Échap : ferme une fois prêt, « Fermer » après un renversement, annule si c'est proposé.
     ui.dialog.addEventListener("cancel", (e) => {
       e.preventDefault();
@@ -240,6 +263,7 @@ export class LithaCoffeeLoader extends Base {
       if (this.progress === null && !this.#completing) this.#startSimulation();
       this.#startTimers();
     }
+    this.#syncSound();
     this.#loop();
   }
 
@@ -248,6 +272,7 @@ export class LithaCoffeeLoader extends Base {
     this.#stopTimers();
     clearTimeout(this.#autoCloseTimer);
     this.#stopLoop();
+    this.#stopSound();
   }
 
   attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null) {
@@ -267,6 +292,9 @@ export class LithaCoffeeLoader extends Base {
         this.#texts = undefined;
         this.#applyTexts();
         break;
+      case "sound":
+        this.#syncSound();
+        return;
     }
     this.#update();
   }
@@ -284,7 +312,7 @@ export class LithaCoffeeLoader extends Base {
     this.toggleAttribute("open", value);
   }
 
-  /** Progression réelle 0-100, ou `null` pour la progression simulée. */
+  /** Progression réelle 0-100, ou `null` si la durée est inconnue. */
   get progress(): number | null {
     const raw = this.getAttribute("progress");
     if (raw === null || raw.trim() === "") return null;
@@ -314,7 +342,10 @@ export class LithaCoffeeLoader extends Base {
     return DRINKS.map(({ id, name }) => ({ id, name }));
   }
 
-  /** Anecdotes affichées pendant l'attente (par défaut : celles de la langue). `[]` pour aucune. */
+  /**
+   * Messages affichés pendant l'attente (par défaut : traits d'humour et anecdotes de la langue).
+   * Une liste à vous remplace les deux ; `[]` pour aucun.
+   */
   get tips(): readonly string[] {
     return this.#customTips ?? this.texts.tips;
   }
@@ -385,6 +416,8 @@ export class LithaCoffeeLoader extends Base {
         this.removeAttribute("leaving");
         this.#setState("closed");
         this.removeAttribute("open");
+        if (this.#trackedProgress) this.progress = null;
+        this.#trackedProgress = false;
         this.#closing = undefined;
         this.#emit("litha-close");
         resolve();
@@ -404,8 +437,8 @@ export class LithaCoffeeLoader extends Base {
   /**
    * Affiche le loader pendant une ou plusieurs tâches.
    * - Tableau : la progression suit le nombre de tâches terminées.
-   * - Fonction : elle reçoit un `AbortSignal` (bouton « Annuler » proposé après `cancel-after` ms)
-   *   et peut être relancée : en cas d'erreur, l'utilisateur choisit « Réessayer » ou « Fermer ».
+   * - Fonction : elle reçoit un `AbortSignal` (bouton « Annuler » proposé après `cancel-after` ms),
+   *   `report(0-100)` pour donner sa progression réelle, et peut être relancée : en cas d'erreur, l'utilisateur choisit « Réessayer » ou « Fermer ».
    * En cas d'erreur, le verre se renverse ; si l'utilisateur ferme, l'erreur est relancée.
    * En cas d'annulation, la promesse est rejetée avec une `AbortError`.
    */
@@ -420,9 +453,14 @@ export class LithaCoffeeLoader extends Base {
       this.#abort = abort;
       this.show();
       if (this.state === "brewing") this.#startTimers();
+      const report = (percent: number) => {
+        if (this.#abort !== abort || this.state !== "brewing") return;
+        this.#trackedProgress = true;
+        this.progress = Math.min(99, percent); // « prêt » seulement quand la promesse est tenue
+      };
       try {
         const result = await (run && abort
-          ? Promise.race([run(abort.signal), rejectOnAbort(abort.signal)])
+          ? Promise.race([run(abort.signal, report), rejectOnAbort(abort.signal)])
           : (task as Promise<T>));
         this.complete();
         return result;
@@ -441,6 +479,7 @@ export class LithaCoffeeLoader extends Base {
   async #trackAll<T>(tasks: readonly Promise<T>[]): Promise<T[]> {
     try {
       let done = 0;
+      this.#trackedProgress = true;
       this.progress = 0;
       this.show();
       const result = await Promise.all(
@@ -547,6 +586,7 @@ export class LithaCoffeeLoader extends Base {
   /** Relance la préparation après un renversement : un verre propre, l'égouttoir essuyé. */
   #restart() {
     this.#reset();
+    if (this.#trackedProgress) this.progress = 0;
     this.#target = this.progress ?? 0;
     this.#setState("brewing");
     this.#ui.cup.animate?.(
@@ -618,15 +658,22 @@ export class LithaCoffeeLoader extends Base {
     this.#simTimer = undefined;
   }
 
-  /** Anecdotes (après TIP_DELAY_MS) et bouton « Annuler » (après `cancel-after`). */
+  /** Humour et anecdotes (après TIP_DELAY_MS) et bouton « Annuler » (après `cancel-after`). */
   #startTimers() {
     this.#stopTimers();
-    const tips = this.tips;
-    if (tips.length && !this.hasAttribute("no-tips")) {
-      this.#tipIndex = Math.floor(Math.random() * tips.length);
+    const jokes = this.#customTips ? [] : this.texts.jokes;
+    const lists = [jokes, this.tips].filter((list) => list.length > 0);
+    if (lists.length && !this.hasAttribute("no-tips")) {
+      const start = Math.floor(Math.random() * 1000);
+      let turn = 0;
       const next = () => {
-        const { tip, tipText } = this.#ui;
-        tipText.textContent = tips[this.#tipIndex++ % tips.length] ?? "";
+        const { tip, tipTitle, tipText } = this.#ui;
+        const list = lists[turn % lists.length] as readonly string[];
+        tipTitle.hidden = list === jokes;
+        tipText.textContent = list[
+          (start + Math.floor(turn / lists.length)) % list.length
+        ] as string;
+        turn += 1;
         tip.hidden = false;
         tip.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 400 });
         this.#tipTimer = setTimeout(next, TIP_EVERY_MS);
@@ -672,7 +719,26 @@ export class LithaCoffeeLoader extends Base {
 
   #setState(state: LoaderState) {
     this.setAttribute("state", state);
+    this.#syncSound();
+    if (state === "ready") this.#sound?.ready();
+    if (state === "spilled") this.#sound?.spill();
+  }
+
+  /** Démarre ou arrête le son selon l'attribut, le choix de l'utilisateur et l'état. */
+  #syncSound() {
+    const { state } = this;
+    const on = this.hasAttribute("sound") && !muted && state !== "closed";
+    if (on && !this.#sound) {
+      this.#sound = startSound();
+      if (state === "brewing" && this.#shown < 5 && this.#drink.id !== "chocolat")
+        this.#sound?.grind();
+    } else if (!on) this.#stopSound();
     this.#update();
+  }
+
+  #stopSound() {
+    this.#sound?.stop();
+    this.#sound = undefined;
   }
 
   #emit<K extends keyof LithaEventMap>(type: K, detail?: LithaEventMap[K]["detail"]) {
@@ -755,15 +821,29 @@ export class LithaCoffeeLoader extends Base {
     else label = this.getAttribute("label") ?? stepLabel(drink, this.#shown / 100, t.steps);
     if (ui.label.textContent !== label) ui.label.textContent = label;
 
+    // durée inconnue : pas de pourcentage inventé, ni à l'écran ni pour les lecteurs d'écran
+    const busy = this.#indeterminate;
     const rounded = Math.round(this.#target);
-    ui.progressbar.setAttribute("aria-valuenow", String(rounded));
-    ui.progressbar.setAttribute("aria-valuetext", `${rounded} %, ${drinkName(drink, t)}`);
+    if (busy) ui.progressbar.removeAttribute("aria-valuenow");
+    else ui.progressbar.setAttribute("aria-valuenow", String(rounded));
+    const value = busy ? t.screenBusy : `${rounded}\u00a0%`;
+    ui.progressbar.setAttribute("aria-valuetext", `${value}, ${drinkName(drink, t)}`);
     ui.action.textContent = this.getAttribute("action-label") ?? t.action;
     ui.action.hidden = !(state === "ready" && !this.hasAttribute("no-action"));
     const choosing = state === "spilled" && this.#retryChoice !== undefined;
     ui.retry.hidden = !choosing;
     ui.dismiss.hidden = !choosing;
     ui.cancel.hidden = !(state === "brewing" && this.#canCancel);
+    ui.sound.hidden = !this.hasAttribute("sound");
+    ui.sound.classList.toggle("muted", muted);
+    const soundLabel = muted ? t.unmute : t.mute;
+    ui.sound.setAttribute("aria-label", soundLabel);
+    ui.sound.title = soundLabel;
+  }
+
+  /** Préparation sans progression réelle : on montre que ça travaille, sans pourcentage. */
+  get #indeterminate() {
+    return this.state === "brewing" && this.progress === null;
   }
 
   /** Dessin SVG : liquide, filets, écran, finition, sucre. */
@@ -812,14 +892,25 @@ export class LithaCoffeeLoader extends Base {
       stream.setAttribute("y2", String(surfaceY));
       stream.style.stroke = STREAM_COLOR[pouring?.kind ?? "coffee"];
     }
+    const flowing = state === "brewing" ? (pouring?.kind ?? null) : null;
+    ui.beans.classList.toggle("grinding", flowing === "coffee");
+    this.#sound?.pour(flowing, fraction);
 
     // écran rond
     const t = this.texts;
+    const busy = this.#indeterminate;
+    ui.ring.classList.toggle("busy", busy);
     ui.ring.setAttribute("stroke-dashoffset", String(RING_LENGTH * (1 - fraction)));
     ui.screenCup.style.setProperty("--fill", String(fraction));
     fitName(ui.screenName, drinkName(drink, t));
     const value =
-      state === "spilled" ? t.screenError : served ? t.screenReady : `${Math.round(this.#shown)} %`;
+      state === "spilled"
+        ? t.screenError
+        : served
+          ? t.screenReady
+          : busy
+            ? t.screenBusy
+            : `${Math.round(this.#shown)}\u00a0%`;
     fitText(ui.screenValue, value, 17, 76);
 
     // finition sur le dessus (latte art, cacao…), une fois la boisson prête

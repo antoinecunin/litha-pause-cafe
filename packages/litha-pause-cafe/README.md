@@ -8,9 +8,10 @@ Pensé pour les **attentes longues** (import, génération, synchronisation) : i
 
 - **6 boissons** : ristretto, espresso, lungo, cappuccino (cœur en latte art), latte macchiato (tache d'espresso), chocolat chaud, ou `random`
 - **Étapes racontées** : « Mouture des grains… », « Extraction de l'espresso… », « Moussage du lait… », synchronisées avec ce qui coule, ou vos propres étapes
-- **Anecdotes Litha** pendant les attentes longues (toutes tirées du site et de la présentation de Litha), remplaçables
+- **Humour et anecdotes** en alternance pendant l'attente ; les anecdotes viennent toutes du site et de la présentation de Litha ; tout est remplaçable
+- **Ambiance sonore** facultative, désactivée par défaut, fabriquée par le code (aucun fichier audio)
 - **Réessayer** après une erreur, **Annuler** une attente qui s'éternise (`AbortSignal`)
-- **Progression réelle ou simulée** : suivez vos promesses, ou laissez la machine estimer (elle ralentit sans jamais se figer)
+- **Progression réelle** de 0 à 100 %, ou **durée inconnue** : l'écran affiche alors « En cours… », sans pourcentage inventé
 - **Français et anglais**, tous les textes remplaçables
 - **Thème de Noël** : neige, bonnet sur la machine, guimauves sur le chocolat
 - **Sucre** : 0 à 3 morceaux, affichés sur l'écran comme sur une vraie machine, qui plongent dans le verre
@@ -18,7 +19,7 @@ Pensé pour les **attentes longues** (import, génération, synchronisation) : i
 Côté technique :
 
 - **Fonctionne partout** : Web Component standard, avec React, Vue, Svelte, Angular ou du HTML simple ; surcouche React fournie
-- **Léger** : < 17 kB (minifié + brotli, illustration comprise), zéro dépendance
+- **Léger** : < 18,5 kB (minifié + brotli, illustration comprise), zéro dépendance
 - **Accessible** : vraie modale (`<dialog>`), `role="progressbar"`, annonces aux lecteurs d'écran, focus géré, respect de `prefers-reduced-motion`
 - **Testé** sur Chromium, Firefox et WebKit (ordinateur, Android, iPhone), avec contrôle d'accessibilité automatique (axe)
 - **Économe** : l'animation s'arrête dès que rien ne bouge
@@ -39,7 +40,7 @@ npm install litha-pause-cafe
 ```js
 import { brew } from "litha-pause-cafe";
 
-// une promesse : progression simulée
+// une promesse : durée inconnue
 const menu = await brew(fetch("/api/menu").then((r) => r.json()));
 
 // plusieurs promesses : progression réelle, le verre se remplit à chaque tâche terminée
@@ -47,13 +48,16 @@ const [user, orders] = await brew([getUser(), getOrders()]);
 
 // une fonction : « Réessayer » en cas d'erreur, « Annuler » si l'attente s'éternise
 const report = await brew((signal) => fetch("/api/report", { signal }).then((r) => r.json()));
+
+// une fonction qui connaît sa progression : report(0 à 100)
+await brew((signal, report) => upload(file, { signal, onProgress: (percent) => report(percent) }));
 ```
 
-| Tâche                           | Progression               | En cas d'erreur                                                                       | Annulation                                                                           |
-| ------------------------------- | ------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| promesse                        | simulée                   | le verre se renverse, la fenêtre se ferme, l'erreur est relancée                      | non                                                                                  |
-| tableau de promesses            | réelle (tâches terminées) | idem                                                                                  | non                                                                                  |
-| fonction `(signal) => promesse` | simulée                   | le verre se renverse ; « Réessayer » relance la fonction, « Fermer » relance l'erreur | « Annuler » après 8 s : le signal est annulé, `brew()` rejette avec une `AbortError` |
+| Tâche                                   | Progression                                    | En cas d'erreur                                                                       | Annulation                                                                           |
+| --------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| promesse                                | durée inconnue                                 | le verre se renverse, la fenêtre se ferme, l'erreur est relancée                      | non                                                                                  |
+| tableau de promesses                    | réelle (tâches terminées)                      | idem                                                                                  | non                                                                                  |
+| fonction `(signal, report) => promesse` | durée inconnue, ou réelle avec `report(0-100)` | le verre se renverse ; « Réessayer » relance la fonction, « Fermer » relance l'erreur | « Annuler » après 8 s : le signal est annulé, `brew()` rejette avec une `AbortError` |
 
 ### En HTML
 
@@ -70,7 +74,7 @@ const report = await brew((signal) => fetch("/api/report", { signal }).then((r) 
 </script>
 ```
 
-Sans `progress`, la progression est simulée jusqu'à `complete()`.
+Sans `progress`, la durée est inconnue : le verre se remplit de plus en plus lentement, sans jamais être plein avant `complete()`. `close()` arrête tout immédiatement.
 
 ### En React
 
@@ -80,7 +84,6 @@ import { LithaCoffeeLoader } from "litha-pause-cafe/react";
 <LithaCoffeeLoader
   open={loading}
   progress={percent}
-  done={percent === 100}
   drink="latte-macchiato"
   onClose={() => setLoading(false)}
 />;
@@ -88,10 +91,65 @@ import { LithaCoffeeLoader } from "litha-pause-cafe/react";
 
 `brew()` est aussi exporté par `litha-pause-cafe/react`. Compatible React 18 et 19.
 
+Pour une durée inconnue, omettez `progress` et passez `done` à `true` à la fin.
+
+### En Vue
+
+```vue
+<script setup>
+import "litha-pause-cafe";
+import { ref } from "vue";
+
+const loading = ref(false);
+const percent = ref(0);
+</script>
+
+<template>
+  <litha-coffee-loader
+    :open="loading"
+    :progress="percent"
+    drink="latte-macchiato"
+    @litha-close="loading = false"
+  />
+</template>
+```
+
+Indiquez à Vue que c'est un élément standard, dans `vite.config.js` :
+
+```js
+vue({ template: { compilerOptions: { isCustomElement: (tag) => tag.startsWith("litha-") } } });
+```
+
+### En Angular
+
+```ts
+import { Component, CUSTOM_ELEMENTS_SCHEMA, signal } from "@angular/core";
+import "litha-pause-cafe";
+
+@Component({
+  selector: "app-import",
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  template: `
+    <litha-coffee-loader
+      [open]="loading()"
+      [progress]="percent()"
+      drink="latte-macchiato"
+      (litha-close)="loading.set(false)"
+    />
+  `,
+})
+export class ImportComponent {
+  readonly loading = signal(false);
+  readonly percent = signal(0);
+}
+```
+
+À 100 %, la boisson est prête. `brew()` s'utilise aussi directement dans Vue, Angular ou Svelte, sans rien mettre dans le gabarit. Les exemples React, Vue et Angular tournent dans la démo et sont testés automatiquement.
+
 ## Comportement
 
 1. **Préparation** : le verre se remplit couche par couche, le texte raconte l'étape en cours, le sucre tombe aux bons moments.
-2. **Attente longue** : après 3,5 s, une anecdote s'affiche sous le texte (une nouvelle toutes les 6,5 s). Après 8 s, une croix « Annuler » apparaît en haut à droite si la tâche peut être annulée.
+2. **Attente longue** : après 2,5 s, un trait d'humour s'affiche sous le texte, puis une anecdote, en alternance toutes les 6 s. Après 8 s, une croix « Annuler » apparaît en haut à droite si la tâche peut être annulée.
 3. **Prêt** : le loader annonce « prêt » seulement une fois le verre plein. L'utilisateur clique sur « Déguster » (ou `auto-close` ferme seul) : la machine tend le verre et la fenêtre disparaît.
 4. **Erreur** : le verre vacille, se renverse, le liquide coule sur l'égouttoir. Ensuite « Réessayer » / « Fermer », ou fermeture automatique.
 
@@ -111,7 +169,7 @@ Avec `prefers-reduced-motion`, plus d'effets animés : pas de verre qui se renve
 | Attribut       | Description                                                                                              |
 | -------------- | -------------------------------------------------------------------------------------------------------- |
 | `open`         | Affiche la fenêtre (comme `show()`)                                                                      |
-| `progress`     | Progression 0–100. Absent : progression simulée                                                          |
+| `progress`     | Progression 0–100. Absent : durée inconnue, sans pourcentage                                             |
 | `drink`        | `ristretto`, `espresso` (défaut), `lungo`, `cappuccino`, `latte-macchiato`, `chocolat`, `random`         |
 | `sugar`        | Nombre de sucres, 0 (défaut) à 3                                                                         |
 | `theme`        | `noel` : thème de Noël                                                                                   |
@@ -122,7 +180,8 @@ Avec `prefers-reduced-motion`, plus d'effets animés : pas de verre qui se renve
 | `action-label` | Texte du bouton final (défaut : « Déguster ☕ »)                                                         |
 | `no-action`    | Pas de bouton final (avec `auto-close`, ou fermeture par votre code)                                     |
 | `auto-close`   | Ferme seul N ms après « prêt »                                                                           |
-| `no-tips`      | Pas d'anecdotes                                                                                          |
+| `sound`        | Ambiance sonore (désactivée par défaut), avec un bouton pour la couper                                   |
+| `no-tips`      | Ni humour ni anecdotes                                                                                   |
 | `no-retry`     | Pas de « Réessayer » après une erreur                                                                    |
 | `cancelable`   | Propose « Annuler » (automatique quand la tâche est une fonction)                                        |
 | `cancel-after` | Délai avant de proposer « Annuler », en ms (défaut 8000)                                                 |
@@ -133,11 +192,11 @@ Avec `prefers-reduced-motion`, plus d'effets animés : pas de verre qui se renve
 | Propriété                  | Description                                                                                                    |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `open`                     | `boolean`, reflète l'attribut                                                                                  |
-| `progress`                 | `number \| null` (0–100, `null` = simulée), reflète l'attribut                                                 |
+| `progress`                 | `number \| null` (0–100, `null` = durée inconnue), reflète l'attribut                                          |
 | `drink`                    | Identifiant de la boisson                                                                                      |
 | `state`                    | État courant (lecture seule)                                                                                   |
 | `level`                    | Niveau visé, 0–100 (lecture seule)                                                                             |
-| `tips`                     | Anecdotes (`string[]`) ; `[]` pour aucune                                                                      |
+| `tips`                     | Messages d'attente (`string[]`), à la place de l'humour et des anecdotes ; `[]` pour aucun                     |
 | `texts`                    | En lecture, les textes affichés ; en écriture, ceux à remplacer (voir [Textes et langues](#textes-et-langues)) |
 | `LithaCoffeeLoader.drinks` | Boissons disponibles (`{ id, name }[]`)                                                                        |
 
@@ -156,23 +215,23 @@ Avec `prefers-reduced-motion`, plus d'effets animés : pas de verre qui se renve
 
 Tous remontent dans le DOM (`bubbles`, `composed`).
 
-| Événement        | Quand                                                  |
-| ---------------- | ------------------------------------------------------ |
-| `litha-open`     | La fenêtre s'ouvre                                     |
-| `litha-progress` | La progression change (`event.detail.progress`, 0–100) |
-| `litha-ready`    | La boisson est prête                                   |
-| `litha-spill`    | Le verre se renverse (erreur)                          |
-| `litha-retry`    | L'utilisateur a cliqué sur « Réessayer »               |
-| `litha-cancel`   | L'utilisateur a annulé                                 |
-| `litha-close`    | La fenêtre est fermée                                  |
+| Événement        | Quand                                                                                       |
+| ---------------- | ------------------------------------------------------------------------------------------- |
+| `litha-open`     | La fenêtre s'ouvre                                                                          |
+| `litha-progress` | Le niveau change (`event.detail.progress`, 0–100 ; une estimation si la durée est inconnue) |
+| `litha-ready`    | La boisson est prête                                                                        |
+| `litha-spill`    | Le verre se renverse (erreur)                                                               |
+| `litha-retry`    | L'utilisateur a cliqué sur « Réessayer »                                                    |
+| `litha-cancel`   | L'utilisateur a annulé                                                                      |
+| `litha-close`    | La fenêtre est fermée                                                                       |
 
 ### Options de `brew()`
 
-`lang`, `texts`, `label`, `readyLabel`, `errorLabel`, `actionLabel`, `drink`, `sugar`, `theme`, `tips` (`false` pour aucune), `cancelAfter`, `noRetry`, `autoClose`, `container` (parent, défaut `document.body`) et `style` (variables CSS, ex. `{ "--litha-accent": "#0a7" }`).
+`lang`, `texts`, `label`, `readyLabel`, `errorLabel`, `actionLabel`, `drink`, `sugar`, `theme`, `sound`, `tips` (`false` pour aucun message), `cancelAfter`, `noRetry`, `autoClose`, `container` (parent, défaut `document.body`) et `style` (variables CSS, ex. `{ "--litha-accent": "#0a7" }`).
 
 ### Props React
 
-`open`, `progress`, `done` (appelle `complete()`), `drink`, `sugar`, `theme`, `lang`, `texts`, `label`, `readyLabel`, `errorLabel`, `actionLabel`, `tips` (`false` pour aucune), `cancelable`, `cancelAfter`, `autoClose`, `noAction`, `onReady`, `onClose`, `onCancel`, `className`, `style`. La `ref` donne accès à l'élément.
+`open`, `progress`, `done` (appelle `complete()`), `drink`, `sugar`, `theme`, `lang`, `texts`, `label`, `readyLabel`, `errorLabel`, `actionLabel`, `sound`, `tips` (`false` pour aucun message), `cancelable`, `cancelAfter`, `autoClose`, `noAction`, `onReady`, `onClose`, `onCancel`, `className`, `style`. La `ref` donne accès à l'élément.
 
 ## Personnalisation
 
@@ -192,15 +251,15 @@ litha-coffee-loader {
 }
 ```
 
-| Variables                                                                              | Rôle                      |
-| -------------------------------------------------------------------------------------- | ------------------------- |
-| `--litha-metal-light`, `--litha-metal`, `--litha-metal-dark`, `--litha-metal-shadow`   | carrosserie de la machine |
-| `--litha-screen`, `--litha-screen-ui`                                                  | écran rond et sa jauge    |
-| `--litha-coffee`, `--litha-crema`, `--litha-milk`, `--litha-foam`, `--litha-chocolate` | couleurs des boissons     |
+| Variables                                                                              | Rôle                                                                                                     |
+| -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `--litha-metal`                                                                        | carrosserie de la machine ; `--litha-metal-light`, `-dark` et `-shadow` en découlent, remplaçables aussi |
+| `--litha-screen`, `--litha-screen-ui`                                                  | écran rond et sa jauge                                                                                   |
+| `--litha-coffee`, `--litha-crema`, `--litha-milk`, `--litha-foam`, `--litha-chocolate` | couleurs des boissons                                                                                    |
 
 ### Parts
 
-Pour aller plus loin avec `::part()` : `dialog`, `stage`, `machine`, `label`, `tip`, `action`, `retry`, `dismiss`, `cancel`.
+Pour aller plus loin avec `::part()` : `dialog`, `stage`, `machine`, `label`, `tip`, `action`, `retry`, `dismiss`, `cancel`, `sound`.
 
 ```css
 litha-coffee-loader::part(action) {
@@ -225,21 +284,31 @@ await brew(chargerEspaceClient(), {
 });
 ```
 
-| Clé                          | Texte                                                                                                                                                  |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `steps`                      | Liste d'étapes, ou étapes du café : `grinding`, `preparingChocolate`, `espresso`, `espressoThroughMilk`, `crema`, `milk`, `foam`, `chocolate`, `other` |
-| `ready`                      | Message final (`{drink}` = nom de la boisson)                                                                                                          |
-| `error`                      | Message après un renversement                                                                                                                          |
-| `action`, `retry`, `dismiss` | Boutons « Déguster », « Réessayer », « Fermer »                                                                                                        |
-| `cancel`                     | Libellé (lecteur d'écran, infobulle) de la croix d'annulation                                                                                          |
-| `cancelled`                  | Message de l'`AbortError` renvoyée quand on annule                                                                                                     |
-| `tipTitle`, `tips`           | Titre des anecdotes (« Le saviez-vous ? ») et anecdotes                                                                                                |
-| `screenReady`, `screenError` | Écran de la machine (« Prêt ✓ », « Oups ! »)                                                                                                           |
-| `drinks`                     | Noms des boissons, par identifiant                                                                                                                     |
+| Clé                                        | Texte                                                                                                                                                  |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `steps`                                    | Liste d'étapes, ou étapes du café : `grinding`, `preparingChocolate`, `espresso`, `espressoThroughMilk`, `crema`, `milk`, `foam`, `chocolate`, `other` |
+| `ready`                                    | Message final (`{drink}` = nom de la boisson)                                                                                                          |
+| `error`                                    | Message après un renversement                                                                                                                          |
+| `action`, `retry`, `dismiss`               | Boutons « Déguster », « Réessayer », « Fermer »                                                                                                        |
+| `cancel`                                   | Libellé (lecteur d'écran, infobulle) de la croix d'annulation                                                                                          |
+| `cancelled`                                | Message de l'`AbortError` renvoyée quand on annule                                                                                                     |
+| `tipTitle`, `tips`                         | Titre des anecdotes (« Le saviez-vous ? ») et anecdotes. Vos `tips` retirent aussi nos traits d'humour                                                 |
+| `jokes`                                    | Traits d'humour ; `[]` pour aucun                                                                                                                      |
+| `mute`, `unmute`                           | Bouton du son                                                                                                                                          |
+| `screenBusy`, `screenReady`, `screenError` | Écran de la machine (« En cours… », « Prêt ✓ », « Oups ! »)                                                                                            |
+| `drinks`                                   | Noms des boissons, par identifiant                                                                                                                     |
 
 Les textes complets de chaque langue sont exportés (`LOCALES`) : partez-en pour ajouter une langue.
 
 **Textes longs** : rien n'est jamais coupé. Les textes passent à la ligne, la fenêtre s'agrandit vers le bas sans déplacer la machine, et le nom de la boisson se réduit ou passe sur deux lignes dans l'écran rond. Pour un rendu soigné, visez moins de 40 caractères pour les étapes et les messages, 20 pour un bouton et 120 pour une anecdote.
+
+### Ambiance sonore
+
+```js
+await brew(task, { sound: true });
+```
+
+Broyeur, pompe, café qui coule (de plus en plus aigu quand le verre se remplit), sucre, tintement final : tout est synthétisé avec Web Audio. Sans `sound`, aucun moteur audio n'est créé. L'utilisateur peut couper le son dans la fenêtre, et son choix vaut pour les chargements suivants de la page. Les navigateurs n'autorisent le son qu'après un premier clic sur la page.
 
 ### Nom de balise
 

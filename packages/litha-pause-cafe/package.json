@@ -1,6 +1,6 @@
 {
   "name": "litha-pause-cafe",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Loader modal animé : une machine à café Litha Espresso remplit un verre pendant le chargement. Web Component, fonctionne avec n'importe quel framework.",
   "keywords": [
     "loader",
@@ -10,7 +10,9 @@
     "custom-element",
     "coffee",
     "modal",
-    "react"
+    "react",
+    "vue",
+    "angular"
   ],
   "license": "MIT",
   "type": "module",
@@ -52,7 +54,7 @@
   "size-limit": [
     {
       "path": "dist/index.js",
-      "limit": "17 kB"
+      "limit": "18.5 kB"
     }
   ],
   "devDependencies": {

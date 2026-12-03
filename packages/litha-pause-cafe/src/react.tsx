@@ -13,7 +13,7 @@ export { brew } from "./index";
 export interface LithaCoffeeLoaderProps {
   /** Affiche la fenêtre. */
   open?: boolean;
-  /** Progression réelle 0-100 ; omise ou `null` = progression simulée. */
+  /** Progression réelle 0-100 ; omise ou `null` = durée inconnue. */
   progress?: number | null;
   /** Passe à l'état « café prêt ». */
   done?: boolean;
@@ -23,7 +23,7 @@ export interface LithaCoffeeLoaderProps {
   sugar?: number;
   label?: string;
   errorLabel?: string;
-  /** Anecdotes affichées pendant l'attente (défaut : celles de Litha), `false` pour aucune. */
+  /** Messages affichés pendant l'attente (défaut : humour et anecdotes Litha), `false` pour aucun. */
   tips?: readonly string[] | false;
   /** Propose « Annuler » après `cancelAfter` ms (défaut 8000) ; appelle `onCancel`. */
   cancelable?: boolean;
@@ -33,6 +33,8 @@ export interface LithaCoffeeLoaderProps {
   lang?: string;
   /** Remplace n'importe quel texte (étapes, boutons, noms des boissons, anecdotes…). */
   texts?: TextsOverride;
+  /** Ambiance sonore (désactivée par défaut), avec un bouton pour la couper. */
+  sound?: boolean;
   /** Thème visuel : `noel`. */
   theme?: "noel";
   readyLabel?: string;
@@ -107,6 +109,7 @@ export const LithaCoffeeLoader = forwardRef<LoaderElement | null, LithaCoffeeLoa
     if (props.drink) attrs.drink = props.drink;
     if (props.sugar) attrs.sugar = String(props.sugar);
     if (props.theme) attrs.theme = props.theme;
+    if (props.sound) attrs.sound = "";
     if (tips === false) attrs["no-tips"] = "";
     if (props.cancelable) attrs.cancelable = "";
     if (props.cancelAfter !== undefined) attrs["cancel-after"] = String(props.cancelAfter);

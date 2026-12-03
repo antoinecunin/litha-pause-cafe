@@ -32,8 +32,10 @@ export interface BrewOptions {
   sugar?: number;
   /** Thème visuel : `noel` (neige, bonnet, nuit d'hiver). */
   theme?: "noel";
-  /** Anecdotes affichées pendant l'attente (défaut : celles de Litha), `false` pour aucune. */
+  /** Messages affichés pendant l'attente (défaut : humour et anecdotes Litha), `false` pour aucun. */
   tips?: readonly string[] | false;
+  /** Ambiance sonore (désactivée par défaut), avec un bouton pour la couper. */
+  sound?: boolean;
   /** Délai (ms) avant de proposer « Annuler » (tâche passée sous forme de fonction). Défaut : 8000. */
   cancelAfter?: number;
   /** Désactive « Réessayer » après une erreur. */
@@ -54,6 +56,8 @@ export interface BrewOptions {
  * const [a, b] = await brew([loadA(), loadB()]); // progression réelle : 0 %, 50 %, 100 %
  * // fonction : « Réessayer » en cas d'erreur, « Annuler » si l'attente s'éternise
  * const menu = await brew((signal) => fetch("/api/menu", { signal }).then((r) => r.json()));
+ * // progression réelle d'une seule tâche
+ * await brew((signal, report) => upload(file, { signal, onProgress: (p) => report(p) }));
  */
 export function brew<T>(task: Task<T>, options?: BrewOptions): Promise<T>;
 export function brew<T>(tasks: readonly Promise<T>[], options?: BrewOptions): Promise<T[]>;
@@ -71,6 +75,7 @@ export async function brew<T>(
   if (options.drink) el.setAttribute("drink", options.drink);
   if (options.sugar) el.setAttribute("sugar", String(options.sugar));
   if (options.theme) el.setAttribute("theme", options.theme);
+  if (options.sound) el.setAttribute("sound", "");
   if (options.autoClose) el.setAttribute("auto-close", String(options.autoClose));
   if (options.tips === false) el.setAttribute("no-tips", "");
   else if (options.tips) el.tips = options.tips;

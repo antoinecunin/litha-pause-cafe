@@ -34,11 +34,19 @@ export const GLASS_POLY = [
 export const RING_LENGTH = 2 * Math.PI * SCREEN.ring;
 
 const { cx, top, bottom, halfBottom, halfTop } = GLASS;
+const hopper = `M${cx - 53} -22 H${cx + 53} L${cx + 45} 22 H${cx - 45} Z`;
 const glassInner = `M${cx - halfTop} ${top} L${cx + halfTop} ${top} L${cx + halfBottom} ${bottom} L${cx - halfBottom} ${bottom} Z`;
 const glassOuter = `M${cx - halfTop - 3} ${top - 4} L${cx + halfTop + 3} ${top - 4} L${cx + halfBottom + 2} ${bottom + 7} Q${cx + halfBottom + 1.5} ${bottom + 9} ${cx + halfBottom - 1} ${bottom + 9} L${cx - halfBottom + 1} ${bottom + 9} Q${cx - halfBottom - 1.5} ${bottom + 9} ${cx - halfBottom - 2} ${bottom + 7} Z`;
 
+/** Grains du bac : rangées décalées, orientations variées mais fixes (pas de hasard au rendu). */
+const beans = Array.from({ length: 32 }, (_, i) => {
+  const row = Math.floor(i / 8);
+  const x = cx - 45 + (i % 8) * 12.5 + (row % 2) * 5;
+  return `<use href="#bean" transform="translate(${x} ${-9 + row * 8 + ((i * 5) % 4)}) rotate(${(i * 67) % 180})"/>`;
+}).join("");
+
 export const machineSvg = /* svg */ `
-<svg class="machine" part="machine" viewBox="0 0 300 380" aria-hidden="true" focusable="false">
+<svg class="machine" part="machine" viewBox="0 -36 300 416" aria-hidden="true" focusable="false">
   <defs>
     <symbol id="logo" viewBox="${LOGO_VIEWBOX}">${LOGO_PATHS.map((d) => `<path d="${d}"/>`).join("")}</symbol>
     <clipPath id="glass-clip"><path class="glass-clip-path" d="${glassInner}"/></clipPath>
@@ -51,6 +59,8 @@ export const machineSvg = /* svg */ `
       <path d="M0 -5.5 L5.5 -2.8 L5.5 3.2 L0 6 L-5.5 3.2 L-5.5 -2.8 Z M0 0 L0 6 M-5.5 -2.8 L0 0 L5.5 -2.8" fill="none" stroke="#b9ae9c" stroke-width="0.5" stroke-linejoin="round"/>
       <circle cx="-2.6" cy="1.6" r="0.45" fill="#cfc5b4"/><circle cx="2.4" cy="2.4" r="0.45" fill="#bfb4a2"/><circle cx="0.6" cy="-3" r="0.4" fill="#e3dccf"/>
     </symbol>
+    <clipPath id="hopper-clip"><path d="${hopper}"/></clipPath>
+    <symbol id="bean" viewBox="-8 -6 16 12" width="16" height="12" x="-8" y="-6"><ellipse rx="7" ry="4.8"/><path d="M-6.5 .6Q-2 -2.4 0 0T6.5 -.6"/></symbol>
     <clipPath id="liquid-clip"><rect class="liquid-clip-rect" x="100" y="${bottom}" width="82" height="0"/></clipPath>
     <linearGradient id="g-front" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0" stop-color="var(--litha-metal-dark)"/>
@@ -80,6 +90,12 @@ export const machineSvg = /* svg */ `
   </defs>
 
   <ellipse class="shadow" cx="150" cy="364" rx="122" ry="8"/>
+
+  <!-- bac à grains transparent -->
+  <g clip-path="url(#hopper-clip)"><path class="hopper-back" d="${hopper}"/><g class="beans">${beans}</g></g>
+  <path class="hopper" d="${hopper}"/>
+  <path class="hopper-shine" d="M${cx - 45} -14 L${cx - 40} 12"/>
+  <rect class="hopper-lid" x="${cx - 56}" y="-28" width="112" height="8" rx="4"/>
 
   <!-- corps : face latérale + face avant brossée -->
   <path d="M226 22 Q250 24 254 46 L254 322 Q250 344 226 347 Z" fill="url(#g-side)"/>
