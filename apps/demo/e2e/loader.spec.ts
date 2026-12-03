@@ -62,12 +62,13 @@ test("une erreur renverse le verre ; « Réessayer » relance, « Fermer » rela
 test("une très longue attente affiche des anecdotes puis permet d'annuler", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Très longue attente" }).click();
-  await expect(page.getByRole("dialog").getByText("Le saviez-vous\u202f?")).toBeVisible({
-    timeout: 6000,
-  });
+  // durée inconnue : pas de pourcentage, ni à l'écran ni pour les lecteurs d'écran
+  await expect(page.getByRole("dialog").getByText("En cours…")).toBeVisible();
+  await expect(page.getByRole("progressbar")).not.toHaveAttribute("aria-valuenow");
   const cancel = page.getByRole("button", { name: "Annuler le chargement" });
   await expect(cancel).toBeHidden();
   await expect(cancel).toBeVisible({ timeout: 10000 });
+  await expect(page.getByRole("dialog").getByText("Le saviez-vous\u202f?")).toBeVisible();
   const axe = await new AxeBuilder({ page })
     .include("litha-coffee-loader:not(.controlled)")
     .analyze();
@@ -111,9 +112,6 @@ test("le thème Noël est accessible", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("radio", { name: "Noël" }).check();
   await page.getByRole("button", { name: "Très longue attente" }).click();
-  await expect(page.getByRole("dialog").getByText("Le saviez-vous\u202f?")).toBeVisible({
-    timeout: 6000,
-  });
   await expect(page.getByRole("button", { name: "Annuler le chargement" })).toBeVisible({
     timeout: 10000,
   });
@@ -146,3 +144,64 @@ test("un loader déplacé dans la page continue de se remplir", async ({ page })
     .toBeGreaterThan(before + 5);
   await expect(brewed(page)).toHaveAttribute("state", "ready", { timeout: 10000 });
 });
+
+test("le son est coupé par défaut, et se coupe dans la fenêtre quand il est activé", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const contexts: AudioContext[] = [];
+    Object.assign(window, { contexts });
+    const Original = window.AudioContext;
+    if (!Original) return;
+    window.AudioContext = class extends Original {
+      constructor() {
+        super();
+        contexts.push(this);
+      }
+    };
+  });
+  const states = () =>
+    page.evaluate(() =>
+      (window as unknown as { contexts: AudioContext[] }).contexts.map((c) => c.state),
+    );
+  await page.goto("/");
+  const supported = await page.evaluate(() => "AudioContext" in window);
+  test.skip(!supported, "navigateur de test sans Web Audio");
+  const start = page.getByRole("button", { name: "Très longue attente" });
+  await start.click();
+  await expect(page.getByRole("button", { name: "Couper le son" })).toBeHidden();
+  expect(await states()).toEqual([]);
+  await page.reload();
+  await page.getByLabel("Ambiance sonore").check();
+  await start.click();
+  expect(await states()).toHaveLength(1);
+  await page.getByRole("button", { name: "Couper le son" }).click();
+  await expect(page.getByRole("button", { name: "Activer le son" })).toBeVisible();
+  await expect.poll(states).toEqual(["closed"]);
+});
+
+test("sur un téléphone couché, le bouton final reste visible", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Servez-moi un café" }).click();
+  await expect(page.getByRole("button", { name: "Déguster ☕" })).toBeInViewport({
+    ratio: 1,
+    timeout: 12000,
+  });
+});
+
+for (const name of ["react", "vue", "angular"]) {
+  test(`l'exemple ${name} suit la progression, se ferme et se relance`, async ({ page }) => {
+    await page.goto(`/exemples/${name}.html`);
+    const start = page.getByRole("button", { name: "Importer les fichiers" });
+    const loader = page.locator("litha-coffee-loader");
+    for (let run = 0; run < 2; run++) {
+      await start.click();
+      await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "50");
+      await page.getByRole("button", { name: "Déguster ☕" }).click({ timeout: 10000 });
+      await expect(loader).toHaveAttribute("state", "closed");
+    }
+    const axe = await new AxeBuilder({ page }).analyze();
+    expect(axe.violations).toEqual([]);
+  });
+}

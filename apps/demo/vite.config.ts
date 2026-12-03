@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
+import vue from "@vitejs/plugin-vue";
 import { defineConfig, type Plugin } from "vite";
 
 const lib = (p: string) =>
@@ -19,7 +20,16 @@ const reloadOnPackageChange = (): Plugin => ({
 });
 
 export default defineConfig({
-  plugins: [react(), reloadOnPackageChange()],
+  plugins: [
+    react(),
+    vue({ template: { compilerOptions: { isCustomElement: (tag) => tag.startsWith("litha-") } } }),
+    reloadOnPackageChange(),
+  ],
+  build: {
+    rolldownOptions: {
+      input: ["index.html", "exemples/react.html", "exemples/vue.html", "exemples/angular.html"],
+    },
+  },
   // En dev, on pointe directement sur les sources du paquet : rechargement instantané.
   resolve: {
     alias: [

@@ -2,6 +2,7 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "types": ["vite/client"],
+    "experimentalDecorators": true,
     "paths": {
       "litha-pause-cafe": ["../../packages/litha-pause-cafe/src/index.ts"],
       "litha-pause-cafe/react": ["../../packages/litha-pause-cafe/src/react.tsx"]

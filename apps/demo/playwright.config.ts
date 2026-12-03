@@ -1,9 +1,11 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const port = process.env.E2E_PORT ?? "4173";
+
 export default defineConfig({
   testDir: "e2e",
   reporter: [["list"], ["html", { open: "never" }]],
-  use: { baseURL: "http://localhost:4173", trace: "retain-on-failure" },
+  use: { baseURL: `http://localhost:${port}`, trace: "retain-on-failure" },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
     { name: "mobile", use: { ...devices["Pixel 7"] } },
@@ -12,8 +14,8 @@ export default defineConfig({
     { name: "iphone", use: { ...devices["iPhone 15"] } },
   ],
   webServer: {
-    command: "pnpm build && pnpm preview",
-    url: "http://localhost:4173",
+    command: `pnpm build && pnpm preview --port ${port} --strictPort`,
+    url: `http://localhost:${port}`,
     reuseExistingServer: true,
   },
 });
