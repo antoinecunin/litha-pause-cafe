@@ -21,6 +21,24 @@ apps/demo                      la page de démo (Vite + React)
 
 Scripts de captures (avec la démo lancée) : `node apps/demo/scripts/navigateurs.mjs` compare Chromium, Firefox et WebKit aux mêmes instants ; `node apps/demo/scripts/capture.mjs` découpe une animation image par image.
 
+## Mise en ligne
+
+La démo est un site statique (`vercel.json` à la racine). Depuis la racine du dépôt :
+
+```sh
+pnpm install && pnpm verify
+
+# paquet npm (pnpm publish construit l'archive, sans scripts ni sources)
+npm login
+pnpm --filter litha-pause-cafe build
+pnpm --filter litha-pause-cafe publish --access public
+
+# démo
+npx vercel login
+npx vercel link
+npx vercel deploy --prod
+```
+
 ## Kit qualité
 
 TypeScript strict · Biome (lint + format, règles a11y) · Vitest + happy-dom · Playwright + axe-core (Chrome, Firefox, WebKit, Android et iPhone simulés) · publint + attw + size-limit (qualité du paquet npm) · lefthook (format au commit, typecheck au push) · GitHub Actions.
