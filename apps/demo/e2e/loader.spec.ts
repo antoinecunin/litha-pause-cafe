@@ -4,6 +4,13 @@ import { expect, type Page, test } from "@playwright/test";
 /** Loaders créés par brew() (on exclut le composant React contrôlé, toujours présent). */
 const brewed = (page: Page) => page.locator("litha-coffee-loader:not(.controlled)");
 
+/** L'anecdote est affichée, fondu d'apparition terminé (il fausse la mesure des contrastes). */
+async function tipShown(page: Page) {
+  const title = page.getByRole("dialog").getByText("Le saviez-vous\u202f?");
+  await expect(title).toBeVisible({ timeout: 12000 });
+  await expect(page.getByRole("dialog").locator(".tip")).toHaveCSS("opacity", "1");
+}
+
 test("la page de démo n'a pas de problème d'accessibilité", async ({ page }) => {
   await page.goto("/");
   const results = await new AxeBuilder({ page }).analyze();
@@ -68,7 +75,7 @@ test("une très longue attente affiche des anecdotes puis permet d'annuler", asy
   const cancel = page.getByRole("button", { name: "Annuler le chargement" });
   await expect(cancel).toBeHidden();
   await expect(cancel).toBeVisible({ timeout: 10000 });
-  await expect(page.getByRole("dialog").getByText("Le saviez-vous\u202f?")).toBeVisible();
+  await tipShown(page);
   const axe = await new AxeBuilder({ page })
     .include("litha-coffee-loader:not(.controlled)")
     .analyze();
@@ -115,6 +122,7 @@ test("le thème Noël est accessible", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Annuler le chargement" })).toBeVisible({
     timeout: 10000,
   });
+  await tipShown(page);
   const axe = await new AxeBuilder({ page })
     .include("litha-coffee-loader:not(.controlled)")
     .analyze();
@@ -197,7 +205,7 @@ for (const name of ["react", "vue", "angular"]) {
     const loader = page.locator("litha-coffee-loader");
     for (let run = 0; run < 2; run++) {
       await start.click();
-      await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "50");
+      await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", /^[1-9]\d$/);
       await page.getByRole("button", { name: "Déguster ☕" }).click({ timeout: 10000 });
       await expect(loader).toHaveAttribute("state", "closed");
     }

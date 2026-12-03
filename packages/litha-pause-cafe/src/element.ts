@@ -58,8 +58,8 @@ const TIP_EVERY_MS = 6000;
 const CANCEL_AFTER_MS = 8000;
 /** Le renversement ne bloque jamais plus longtemps que ça avant la suite (choix ou fermeture). */
 const SPILL_MAX_MS = 4000;
-/** Vitesse à laquelle le niveau affiché rattrape la cible (fraction de l'écart par image). */
-const EASE_PER_FRAME = 0.12;
+/** Le niveau affiché rattrape la cible en suivant le temps écoulé, pas le nombre d'images : un appareil lent n'attend pas plus. */
+const EASE_MS = 130;
 
 /** Son coupé par l'utilisateur : vaut pour tous les loaders de la page. */
 let muted = false;
@@ -753,13 +753,16 @@ export class LithaCoffeeLoader extends Base {
    */
   #loop() {
     if (this.#raf || typeof requestAnimationFrame !== "function") return;
+    let last = performance.now();
     const tick = (now: number) => {
+      const ease = 1 - Math.exp(-Math.max(0, now - last) / EASE_MS);
+      last = now;
       const spill = this.#spill;
       if (spill) {
         this.#stepSpill(spill, now);
       } else {
         const diff = this.#target - this.#shown;
-        this.#shown = Math.abs(diff) < 0.05 ? this.#target : this.#shown + diff * EASE_PER_FRAME;
+        this.#shown = Math.abs(diff) < 0.05 ? this.#target : this.#shown + diff * ease;
         if (this.#completing && this.#shown >= 99.5) this.#becomeReady();
       }
       this.#paint();

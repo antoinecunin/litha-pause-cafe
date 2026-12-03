@@ -54,7 +54,7 @@ Règles à respecter :
 Deux valeurs :
 
 - `#target` : la progression logique (0–100), donnée par `progress`, par `track()` ou, si la durée est inconnue, par la **simulation** ;
-- `#shown` : ce qui est affiché ; à chaque image, elle rattrape la cible de 12 % de l'écart (mouvement fluide même si la progression avance par à-coups).
+- `#shown` : ce qui est affiché ; elle rattrape la cible en suivant le temps écoulé (mouvement fluide même si la progression avance par à-coups, et même durée sur un appareil lent).
 
 La simulation (`progress.ts`) suit `p = départ + reste × t / (t + 3 s)` : la moitié du chemin en 3 s, 90 % vers 27 s, 95 % vers 1 min. Elle ralentit sans jamais s'arrêter et plafonne à 99 % : seule la vraie fin remplit le verre. Cette valeur ne sert qu'au dessin du verre : sans progression réelle (`#indeterminate`), l'écran affiche « En cours… » avec un arc qui tourne, et la `progressbar` n'a pas d'`aria-valuenow`.
 
