@@ -395,7 +395,10 @@ export class LithaPauseCafe extends Base {
     if (canAnimate() && this.#shown < 99.5) {
       this.#completing = true; // la boucle d'animation finit de remplir, puis annonce « prêt »
       this.#loop();
-    } else this.#becomeReady();
+    } else {
+      this.#shown = 100;
+      this.#becomeReady();
+    }
   }
 
   /** Annule le chargement : ferme la fenêtre et interrompt la tâche suivie par track(). */

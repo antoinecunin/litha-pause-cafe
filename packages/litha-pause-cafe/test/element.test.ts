@@ -315,6 +315,16 @@ describe("<litha-pause-cafe>", () => {
       }
     });
 
+    it("le verre est plein quand c'est prêt, même avec les animations réduites", async () => {
+      vi.stubGlobal("matchMedia", () => ({ matches: true }));
+      const el = mount({ open: "", progress: "60" });
+      const fill = () =>
+        shadow(el).querySelector<SVGElement>(".cup-fill")?.style.getPropertyValue("--fill");
+      await vi.waitFor(() => expect(fill()).toBe("0.6"), { timeout: 4000 });
+      el.complete();
+      expect(fill()).toBe("1");
+    });
+
     it("une progression modifiée pendant la fermeture ne relance rien", () => {
       vi.useFakeTimers();
       const el = mount({ open: "", progress: "40" });
