@@ -161,6 +161,19 @@ test("un loader déplacé dans la page continue de se remplir", async ({ page })
   await expect(brewed(page)).toHaveAttribute("state", "ready", { timeout: 10000 });
 });
 
+test("un loader prêt puis déplacé reste ouvert, et se ferme seul ensuite", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Fermeture automatique" }).click();
+  await expect(brewed(page)).toHaveAttribute("state", "ready", { timeout: 10000 });
+  const after = await brewed(page).evaluate(async (el) => {
+    document.querySelector("main")?.append(el);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    return el.getAttribute("state");
+  });
+  expect(after).toBe("ready");
+  await expect(brewed(page)).toHaveCount(0);
+});
+
 test("le son est coupé par défaut, et se coupe dans la fenêtre quand il est activé", async ({
   page,
 }) => {
