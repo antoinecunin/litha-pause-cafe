@@ -347,6 +347,13 @@ describe("<litha-pause-cafe>", () => {
       expect(onReady).not.toHaveBeenCalled();
     });
 
+    it("autoClose: 0 ferme dès que c'est prêt", async () => {
+      vi.useFakeTimers();
+      await brew(Promise.resolve(1), { autoClose: 0 });
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(document.querySelector("litha-pause-cafe")).toBeNull();
+    });
+
     it("un double clic sur « Annuler » n'annule qu'une fois", () => {
       const el = mount({ open: "", cancelable: "" });
       const onCancel = vi.fn();

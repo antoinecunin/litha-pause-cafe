@@ -578,7 +578,7 @@ export class LithaPauseCafe extends Base {
   /** Prêt : fermeture automatique, ou bouton « Déguster ». */
   #offerClose() {
     const delay = this.#msAttr("auto-close");
-    if (delay !== undefined && delay > 0) {
+    if (delay !== undefined) {
       this.#autoCloseTimer = setTimeout(() => void this.close(), delay);
     } else if (!this.hasAttribute("no-action")) {
       this.#ui.action.focus();

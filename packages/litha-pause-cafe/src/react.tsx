@@ -114,7 +114,7 @@ export const LithaPauseCafe = forwardRef<LoaderElement | null, LithaPauseCafePro
     if (tips === false) attrs["no-tips"] = "";
     if (props.cancelable) attrs.cancelable = "";
     if (props.cancelAfter !== undefined) attrs["cancel-after"] = String(props.cancelAfter);
-    if (props.autoClose) attrs["auto-close"] = String(props.autoClose);
+    if (props.autoClose !== undefined) attrs["auto-close"] = String(props.autoClose);
     if (props.noAction) attrs["no-action"] = "";
     return createElement(TAG_NAME, attrs);
   },

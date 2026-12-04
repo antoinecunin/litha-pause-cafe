@@ -79,7 +79,7 @@ export async function brew<T>(
   if (options.sugar) el.setAttribute("sugar", String(options.sugar));
   if (options.theme) el.setAttribute("theme", options.theme);
   if (options.sound) el.setAttribute("sound", "");
-  if (options.autoClose) el.setAttribute("auto-close", String(options.autoClose));
+  if (options.autoClose !== undefined) el.setAttribute("auto-close", String(options.autoClose));
   if (options.tips === false) el.setAttribute("no-tips", "");
   else if (options.tips) el.tips = options.tips;
   if (options.cancelAfter !== undefined)
