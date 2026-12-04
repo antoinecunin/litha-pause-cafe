@@ -43,6 +43,7 @@ dialog {
   font-family: var(--litha-font);
   box-shadow: 0 30px 80px rgb(0 0 0 / 0.35);
   text-align: center;
+  pointer-events: auto; /* la page peut les couper sur une zone en chargement, et nous en hériterions */
   width: min(94vw, calc(var(--litha-size) + 90px));
   box-sizing: border-box;
   overflow: visible;
