@@ -1,5 +1,5 @@
-import type { LithaCoffeeLoader as LoaderElement } from "litha-pause-cafe";
-import { LithaCoffeeLoader, type LithaCoffeeLoaderProps } from "litha-pause-cafe/react";
+import type { LithaPauseCafe as LoaderElement } from "litha-pause-cafe";
+import { LithaPauseCafe, type LithaPauseCafeProps } from "litha-pause-cafe/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 const STEP_MS = 250;
@@ -17,7 +17,7 @@ const IN_PAGE = `
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
-type Props = Pick<LithaCoffeeLoaderProps, "drink" | "sugar" | "lang" | "theme" | "style">;
+type Props = Pick<LithaPauseCafeProps, "drink" | "sugar" | "lang" | "theme" | "style">;
 
 /**
  * Le vrai composant, posé dans la page au lieu d'une fenêtre, qui prépare une boisson en boucle.
@@ -96,7 +96,7 @@ export function Vitrine(props: Props) {
 
   return (
     <div ref={frame} className="vitrine-cadre" aria-hidden="true" inert>
-      <LithaCoffeeLoader
+      <LithaPauseCafe
         {...props}
         ref={loader}
         className={paused ? "vitrine paused" : "vitrine"}

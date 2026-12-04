@@ -1,5 +1,5 @@
 import { type BrewOptions, brew } from "litha-pause-cafe";
-import { LithaCoffeeLoader } from "litha-pause-cafe/react";
+import { LithaPauseCafe } from "litha-pause-cafe/react";
 import { useState } from "react";
 import { Vitrine } from "./Vitrine";
 
@@ -237,7 +237,7 @@ export function App() {
                 </label>
               ))}
               <pre>
-                <code>{`litha-coffee-loader {\n${Object.entries(customStyle)
+                <code>{`litha-pause-cafe {\n${Object.entries(customStyle)
                   .map(([name, value]) => `  ${name}: ${value};`)
                   .join("\n")}\n}`}</code>
               </pre>
@@ -332,14 +332,14 @@ const data = await brew(
             <pre>
               <code>{`<script type="module" src="https://esm.sh/litha-pause-cafe"></script>
 
-<litha-coffee-loader open progress="40">
-</litha-coffee-loader>`}</code>
+<litha-pause-cafe open progress="40">
+</litha-pause-cafe>`}</code>
             </pre>
           </article>
           <article>
             <h3>À la main</h3>
             <pre>
-              <code>{`const loader = document.querySelector("litha-coffee-loader");
+              <code>{`const loader = document.querySelector("litha-pause-cafe");
 
 loader.show(); // démarre
 loader.progress = 60; // facultatif : progression réelle
@@ -350,9 +350,9 @@ loader.close(); // arrête tout de suite`}</code>
           <article>
             <h3>React</h3>
             <pre>
-              <code>{`import { LithaCoffeeLoader } from "litha-pause-cafe/react";
+              <code>{`import { LithaPauseCafe } from "litha-pause-cafe/react";
 
-<LithaCoffeeLoader
+<LithaPauseCafe
   open={loading}
   progress={percent}
   onClose={() => setLoading(false)} />`}</code>
@@ -364,7 +364,7 @@ loader.close(); // arrête tout de suite`}</code>
             <pre>
               <code>{`import "litha-pause-cafe";
 
-<litha-coffee-loader
+<litha-pause-cafe
   :open="loading"
   :progress="percent"
   @litha-close="loading = false" />`}</code>
@@ -377,7 +377,7 @@ loader.close(); // arrête tout de suite`}</code>
               <code>{`// schemas: [CUSTOM_ELEMENTS_SCHEMA]
 import "litha-pause-cafe";
 
-<litha-coffee-loader
+<litha-pause-cafe
   [open]="loading()"
   [progress]="percent()"
   (litha-close)="loading.set(false)" />`}</code>
@@ -387,7 +387,7 @@ import "litha-pause-cafe";
         </div>
       </section>
 
-      <LithaCoffeeLoader
+      <LithaPauseCafe
         open={controlled.open}
         progress={controlled.progress}
         done={controlled.done}

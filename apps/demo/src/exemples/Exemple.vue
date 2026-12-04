@@ -17,7 +17,7 @@ async function lancer() {
 
 <template>
   <button type="button" @click="lancer">Importer les fichiers</button>
-  <litha-coffee-loader
+  <litha-pause-cafe
     :open="ouvert"
     :progress="progression"
     drink="latte-macchiato"

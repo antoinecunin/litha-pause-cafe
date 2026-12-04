@@ -1,24 +1,24 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { findDrink } from "../src/drinks";
-import { brew, type LithaCoffeeLoader } from "../src/index";
+import { brew, type LithaPauseCafe } from "../src/index";
 import { stepLabel } from "../src/texts";
 
 const mount = (attrs: Record<string, string> = {}) => {
-  const el = document.createElement("litha-coffee-loader") as LithaCoffeeLoader;
+  const el = document.createElement("litha-pause-cafe") as LithaPauseCafe;
   for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
   document.body.append(el);
   return el;
 };
-const shadow = (el: LithaCoffeeLoader) => el.shadowRoot as ShadowRoot;
+const shadow = (el: LithaPauseCafe) => el.shadowRoot as ShadowRoot;
 
 afterEach(() => {
   document.body.innerHTML = "";
   vi.useRealTimers();
 });
 
-describe("<litha-coffee-loader>", () => {
+describe("<litha-pause-cafe>", () => {
   it("est enregistré comme custom element", () => {
-    expect(customElements.get("litha-coffee-loader")).toBeDefined();
+    expect(customElements.get("litha-pause-cafe")).toBeDefined();
   });
 
   it("est fermé par défaut", () => {
@@ -243,16 +243,16 @@ describe("<litha-coffee-loader>", () => {
     vi.useFakeTimers();
     const value = await brew(Promise.resolve("espresso"), { autoClose: 10 });
     expect(value).toBe("espresso");
-    expect(document.querySelector("litha-coffee-loader")).not.toBeNull();
+    expect(document.querySelector("litha-pause-cafe")).not.toBeNull();
     vi.advanceTimersByTime(2000);
-    expect(document.querySelector("litha-coffee-loader")).toBeNull();
+    expect(document.querySelector("litha-pause-cafe")).toBeNull();
   });
 
   describe("cas limites (relecture)", () => {
     it("complete() sur un élément hors du document ne le déclare pas prêt", () => {
       // sans animation, complete() annonce « prêt » immédiatement
       vi.stubGlobal("matchMedia", () => ({ matches: true }));
-      const el = document.createElement("litha-coffee-loader") as LithaCoffeeLoader;
+      const el = document.createElement("litha-pause-cafe") as LithaPauseCafe;
       el.complete();
       expect(el.state).toBe("closed");
       vi.unstubAllGlobals();
@@ -282,8 +282,8 @@ describe("<litha-coffee-loader>", () => {
   });
 
   describe("textes et langues", () => {
-    const label = (el: LithaCoffeeLoader) => shadow(el).querySelector(".label")?.textContent;
-    const stepLabelOf = (el: LithaCoffeeLoader, p: number) =>
+    const label = (el: LithaPauseCafe) => shadow(el).querySelector(".label")?.textContent;
+    const stepLabelOf = (el: LithaPauseCafe, p: number) =>
       stepLabel(findDrink(el.drink), p, el.texts.steps);
 
     it("parle français par défaut et anglais si la page est en anglais", async () => {

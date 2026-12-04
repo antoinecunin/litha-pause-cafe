@@ -1,4 +1,4 @@
-import { LithaCoffeeLoader } from "litha-pause-cafe/react";
+import { LithaPauseCafe } from "litha-pause-cafe/react";
 import { useState } from "react";
 import { importer } from "./importer";
 
@@ -17,7 +17,7 @@ export function Exemple() {
       <button type="button" onClick={lancer}>
         Importer les fichiers
       </button>
-      <LithaCoffeeLoader
+      <LithaPauseCafe
         open={ouvert}
         progress={progression}
         drink="latte-macchiato"

@@ -4,7 +4,7 @@ Ce document explique comment le composant fonctionne de l'intérieur, pour le mo
 
 ## Vue d'ensemble
 
-Un **Web Component** (`<litha-coffee-loader>`) avec Shadow DOM, sans dépendance. Tout le visuel est un **SVG** généré une fois (la machine), que le composant met à jour : niveau du liquide, écran, filets, effets. Les animations ponctuelles (sucre, éclaboussure, gouttes) utilisent la Web Animations API ; les animations continues (vapeur, neige, filets) sont en CSS.
+Un **Web Component** (`<litha-pause-cafe>`) avec Shadow DOM, sans dépendance. Tout le visuel est un **SVG** généré une fois (la machine), que le composant met à jour : niveau du liquide, écran, filets, effets. Les animations ponctuelles (sucre, éclaboussure, gouttes) utilisent la Web Animations API ; les animations continues (vapeur, neige, filets) sont en CSS.
 
 | Module           | Rôle                                                                                      | DOM ? |
 | ---------------- | ----------------------------------------------------------------------------------------- | ----- |

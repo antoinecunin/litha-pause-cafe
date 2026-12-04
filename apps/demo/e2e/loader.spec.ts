@@ -2,13 +2,20 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
 /** Loaders créés par brew() (on exclut ceux que React garde dans la page). */
-const brewed = (page: Page) => page.locator("litha-coffee-loader:not(.controlled, .vitrine)");
+const brewed = (page: Page) => page.locator("litha-pause-cafe:not(.controlled, .vitrine)");
 
 /** L'anecdote est affichée, fondu d'apparition terminé (il fausse la mesure des contrastes). */
 async function tipShown(page: Page) {
   const title = page.getByRole("dialog").getByText("Le saviez-vous\u202f?");
   await expect(title).toBeVisible({ timeout: 12000 });
-  await expect(page.getByRole("dialog").locator(".tip")).toHaveCSS("opacity", "1");
+  await tipSettled(page);
+}
+
+/** Un message est affiché, blague ou anecdote, fondu terminé. */
+async function tipSettled(page: Page) {
+  const tip = page.getByRole("dialog").locator(".tip");
+  await expect(tip).toBeVisible();
+  await expect(tip).toHaveCSS("opacity", "1");
 }
 
 test("la page de démo n'a pas de problème d'accessibilité", async ({ page }) => {
@@ -26,8 +33,9 @@ test("progression réelle : le verre se remplit puis on déguste", async ({ page
   await page.screenshot({ path: "test-results/brewing.png" });
 
   // la modale ouverte doit aussi être accessible
+  await tipSettled(page);
   const axe = await new AxeBuilder({ page })
-    .include("litha-coffee-loader:not(.controlled, .vitrine)")
+    .include("litha-pause-cafe:not(.controlled, .vitrine)")
     .analyze();
   expect(axe.violations).toEqual([]);
 
@@ -77,7 +85,7 @@ test("une très longue attente affiche des anecdotes puis permet d'annuler", asy
   await expect(cancel).toBeVisible({ timeout: 10000 });
   await tipShown(page);
   const axe = await new AxeBuilder({ page })
-    .include("litha-coffee-loader:not(.controlled, .vitrine)")
+    .include("litha-pause-cafe:not(.controlled, .vitrine)")
     .analyze();
   expect(axe.violations).toEqual([]);
   await cancel.click();
@@ -124,7 +132,7 @@ test("le thème Noël est accessible", async ({ page }) => {
   });
   await tipShown(page);
   const axe = await new AxeBuilder({ page })
-    .include("litha-coffee-loader:not(.controlled, .vitrine)")
+    .include("litha-pause-cafe:not(.controlled, .vitrine)")
     .analyze();
   expect(axe.violations).toEqual([]);
 });
@@ -202,7 +210,7 @@ for (const name of ["react", "vue", "angular"]) {
   test(`l'exemple ${name} suit la progression, se ferme et se relance`, async ({ page }) => {
     await page.goto(`/exemples/${name}.html`);
     const start = page.getByRole("button", { name: "Importer les fichiers" });
-    const loader = page.locator("litha-coffee-loader");
+    const loader = page.locator("litha-pause-cafe");
     for (let run = 0; run < 2; run++) {
       await start.click();
       await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", /^[1-9]\d$/);

@@ -6,11 +6,11 @@ import {
   useImperativeHandle,
   useRef,
 } from "react";
-import { type LithaCoffeeLoader as LoaderElement, TAG_NAME, type TextsOverride } from "./index";
+import { type LithaPauseCafe as LoaderElement, TAG_NAME, type TextsOverride } from "./index";
 
 export { brew } from "./index";
 
-export interface LithaCoffeeLoaderProps {
+export interface LithaPauseCafeProps {
   /** Affiche la fenêtre. */
   open?: boolean;
   /** Progression réelle 0-100 ; omise ou `null` = durée inconnue. */
@@ -48,11 +48,11 @@ export interface LithaCoffeeLoaderProps {
 }
 
 /**
- * Surcouche React de `<litha-coffee-loader>`.
+ * Surcouche React de `<litha-pause-cafe>`.
  * Les propriétés sont appliquées via une ref : compatible React 18 et 19.
  */
-export const LithaCoffeeLoader = forwardRef<LoaderElement | null, LithaCoffeeLoaderProps>(
-  function LithaCoffeeLoader(props, forwardedRef) {
+export const LithaPauseCafe = forwardRef<LoaderElement | null, LithaPauseCafeProps>(
+  function LithaPauseCafe(props, forwardedRef) {
     const { open, progress, done, tips, texts, onReady, onClose, onCancel, className, style } =
       props;
     const ref = useRef<LoaderElement | null>(null);

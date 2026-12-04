@@ -1,20 +1,20 @@
-import { LithaCoffeeLoader, type Task } from "./element";
+import { LithaPauseCafe, type Task } from "./element";
 import type { TextsOverride } from "./texts";
 
 export type { LithaEventMap, LoaderState, Task } from "./element";
 export type { CoffeeSteps, LoaderTexts, Locale, TextsOverride } from "./texts";
 export { LOCALES, TIPS } from "./texts";
-export { LithaCoffeeLoader };
+export { LithaPauseCafe };
 
-export const TAG_NAME = "litha-coffee-loader";
+export const TAG_NAME = "litha-pause-cafe";
 
 /** Enregistre le custom element (appelé automatiquement à l'import, sans effet côté serveur). */
-export function defineLithaCoffeeLoader(tagName: string = TAG_NAME): void {
+export function defineLithaPauseCafe(tagName: string = TAG_NAME): void {
   if (typeof customElements === "undefined" || customElements.get(tagName)) return;
-  customElements.define(tagName, class extends LithaCoffeeLoader {});
+  customElements.define(tagName, class extends LithaPauseCafe {});
 }
 
-defineLithaCoffeeLoader();
+defineLithaPauseCafe();
 
 export interface BrewOptions {
   /** Langue : `fr` ou `en` (défaut : celle de la page, sinon français). */
@@ -65,7 +65,7 @@ export async function brew<T>(
   input: Task<T> | readonly Promise<T>[],
   options: BrewOptions = {},
 ): Promise<T | T[]> {
-  const el = document.createElement(TAG_NAME) as LithaCoffeeLoader;
+  const el = document.createElement(TAG_NAME) as LithaPauseCafe;
   if (options.lang) el.setAttribute("lang", options.lang);
   if (options.texts) el.texts = options.texts;
   if (options.label) el.setAttribute("label", options.label);
@@ -92,7 +92,7 @@ export async function brew<T>(
 
 declare global {
   interface HTMLElementTagNameMap {
-    "litha-coffee-loader": LithaCoffeeLoader;
+    "litha-pause-cafe": LithaPauseCafe;
   }
   interface HTMLElementEventMap {
     "litha-open": CustomEvent<void>;

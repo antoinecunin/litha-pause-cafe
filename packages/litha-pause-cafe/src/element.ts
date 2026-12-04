@@ -131,7 +131,7 @@ function queryParts(root: ShadowRoot) {
 }
 
 /**
- * `<litha-coffee-loader>` : fenêtre modale de chargement où une machine Litha Espresso prépare
+ * `<litha-pause-cafe>` : fenêtre modale de chargement où une machine Litha Espresso prépare
  * une boisson au rythme de la progression.
  *
  * Attributs : `open`, `progress` (0-100 ; absent = durée inconnue), `drink` (id ou `random`),
@@ -139,7 +139,7 @@ function queryParts(root: ShadowRoot) {
  * `auto-close` (ms), `no-action`, `no-tips`, `no-retry`, `cancelable`, `cancel-after` (ms), `sound`.
  * Reflété : `state` (closed, brewing, ready, serving, spilled).
  */
-export class LithaCoffeeLoader extends Base {
+export class LithaPauseCafe extends Base {
   static readonly observedAttributes = [
     "open",
     "progress",

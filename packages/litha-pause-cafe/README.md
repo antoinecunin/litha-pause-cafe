@@ -64,7 +64,7 @@ await brew((signal, report) => upload(file, { signal, onProgress: (percent) => r
 ```html
 <script type="module" src="https://esm.sh/litha-pause-cafe"></script>
 
-<litha-coffee-loader id="loader" drink="cappuccino" sugar="1"></litha-coffee-loader>
+<litha-pause-cafe id="loader" drink="cappuccino" sugar="1"></litha-pause-cafe>
 <script type="module">
   const loader = document.getElementById("loader");
   loader.progress = 0;
@@ -79,9 +79,9 @@ Sans `progress`, la durée est inconnue : le verre se remplit de plus en plus le
 ### En React
 
 ```jsx
-import { LithaCoffeeLoader } from "litha-pause-cafe/react";
+import { LithaPauseCafe } from "litha-pause-cafe/react";
 
-<LithaCoffeeLoader
+<LithaPauseCafe
   open={loading}
   progress={percent}
   drink="latte-macchiato"
@@ -105,7 +105,7 @@ const percent = ref(0);
 </script>
 
 <template>
-  <litha-coffee-loader
+  <litha-pause-cafe
     :open="loading"
     :progress="percent"
     drink="latte-macchiato"
@@ -130,7 +130,7 @@ import "litha-pause-cafe";
   selector: "app-import",
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   template: `
-    <litha-coffee-loader
+    <litha-pause-cafe
       [open]="loading()"
       [progress]="percent()"
       drink="latte-macchiato"
@@ -189,16 +189,16 @@ Avec `prefers-reduced-motion`, plus d'effets animés : pas de verre qui se renve
 
 ### Propriétés
 
-| Propriété                  | Description                                                                                                    |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `open`                     | `boolean`, reflète l'attribut                                                                                  |
-| `progress`                 | `number \| null` (0–100, `null` = durée inconnue), reflète l'attribut                                          |
-| `drink`                    | Identifiant de la boisson                                                                                      |
-| `state`                    | État courant (lecture seule)                                                                                   |
-| `level`                    | Niveau visé, 0–100 (lecture seule)                                                                             |
-| `tips`                     | Messages d'attente (`string[]`), à la place de l'humour et des anecdotes ; `[]` pour aucun                     |
-| `texts`                    | En lecture, les textes affichés ; en écriture, ceux à remplacer (voir [Textes et langues](#textes-et-langues)) |
-| `LithaCoffeeLoader.drinks` | Boissons disponibles (`{ id, name }[]`)                                                                        |
+| Propriété               | Description                                                                                                    |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `open`                  | `boolean`, reflète l'attribut                                                                                  |
+| `progress`              | `number \| null` (0–100, `null` = durée inconnue), reflète l'attribut                                          |
+| `drink`                 | Identifiant de la boisson                                                                                      |
+| `state`                 | État courant (lecture seule)                                                                                   |
+| `level`                 | Niveau visé, 0–100 (lecture seule)                                                                             |
+| `tips`                  | Messages d'attente (`string[]`), à la place de l'humour et des anecdotes ; `[]` pour aucun                     |
+| `texts`                 | En lecture, les textes affichés ; en écriture, ceux à remplacer (voir [Textes et langues](#textes-et-langues)) |
+| `LithaPauseCafe.drinks` | Boissons disponibles (`{ id, name }[]`)                                                                        |
 
 ### Méthodes
 
@@ -238,7 +238,7 @@ Tous remontent dans le DOM (`bubbles`, `composed`).
 ### Couleurs et tailles
 
 ```css
-litha-coffee-loader {
+litha-pause-cafe {
   --litha-accent: #006638; /* bouton, titre des anecdotes */
   --litha-accent-contrast: #fff; /* texte sur l'accent */
   --litha-surface: #fbf7f1; /* fond de la fenêtre */
@@ -262,7 +262,7 @@ litha-coffee-loader {
 Pour aller plus loin avec `::part()` : `dialog`, `stage`, `machine`, `label`, `tip`, `action`, `retry`, `dismiss`, `cancel`, `sound`.
 
 ```css
-litha-coffee-loader::part(action) {
+litha-pause-cafe::part(action) {
   border-radius: 8px;
 }
 ```
@@ -312,7 +312,7 @@ Le verre qui se pose, un filet de petites bulles (de plus en plus aiguës quand 
 
 ### Nom de balise
 
-Le composant s'enregistre sous `<litha-coffee-loader>` à l'import. Pour un autre nom : `defineLithaCoffeeLoader("mon-loader")`.
+Le composant s'enregistre sous `<litha-pause-cafe>` à l'import. Pour un autre nom : `defineLithaPauseCafe("mon-loader")`.
 
 ## Compatibilité
 
