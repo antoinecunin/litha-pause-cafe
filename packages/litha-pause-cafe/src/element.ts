@@ -731,8 +731,7 @@ export class LithaCoffeeLoader extends Base {
     const on = this.hasAttribute("sound") && !muted && state !== "closed";
     if (on && !this.#sound) {
       this.#sound = startSound();
-      if (state === "brewing" && this.#shown < 5 && this.#drink.id !== "chocolat")
-        this.#sound?.grind();
+      if (state === "brewing" && this.#shown < 5) this.#sound?.place();
     } else if (!on) this.#stopSound();
     this.#update();
   }

@@ -308,7 +308,7 @@ Les textes complets de chaque langue sont exportés (`LOCALES`) : partez-en pour
 await brew(task, { sound: true });
 ```
 
-Broyeur, pompe, café qui coule (de plus en plus aigu quand le verre se remplit), sucre, tintement final : tout est synthétisé avec Web Audio. Sans `sound`, aucun moteur audio n'est créé. L'utilisateur peut couper le son dans la fenêtre, et son choix vaut pour les chargements suivants de la page. Les navigateurs n'autorisent le son qu'après un premier clic sur la page.
+Le verre qui se pose, un filet de petites bulles (de plus en plus aiguës quand le verre se remplit), le sucre, deux notes douces quand c'est prêt : tout est synthétisé avec Web Audio. Sans `sound`, aucun moteur audio n'est créé. L'utilisateur peut couper le son dans la fenêtre, et son choix vaut pour les chargements suivants de la page. Les navigateurs n'autorisent le son qu'après un premier clic sur la page.
 
 ### Nom de balise
 

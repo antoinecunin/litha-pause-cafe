@@ -2,28 +2,30 @@ import type { Layer } from "./drinks";
 
 /**
  * Ambiance sonore facultative (attribut `sound`), fabriquée par Web Audio : aucun fichier à charger.
- * Deux sources continues (bruit filtré pour l'écoulement, bourdonnement pour la pompe) et des sons
- * ponctuels. Comme dans un vrai verre, l'écoulement devient plus aigu à mesure que le niveau monte.
+ * Le filet est fait de petites bulles sur un fond d'eau très doux, avec l'écho d'une petite pièce.
+ * Comme dans un vrai verre, les bulles deviennent plus aiguës à mesure que le niveau monte.
  */
 export interface CoffeeSound {
-  /** Ce qui coule (`null` : plus rien) et le niveau du verre (0-1). Appelable à chaque image. */
+  /** Ce qui coule (`null` : plus rien) et le niveau du verre (0-1). À appeler à chaque image. */
   pour(kind: Layer["kind"] | null, level: number): void;
-  grind(): void;
+  /** Le verre se pose sur la machine. */
+  place(): void;
   plop(): void;
   ready(): void;
   spill(): void;
   stop(): void;
 }
 
-/** Par liquide : fréquence du filtre, hausse verre plein, volume du filet, volume de la pompe. */
-const POUR: Record<Layer["kind"], readonly [number, number, number, number]> = {
-  coffee: [520, 700, 0.5, 0.16],
-  crema: [700, 700, 0.35, 0.16],
-  chocolate: [420, 600, 0.5, 0.12],
-  milk: [800, 900, 0.4, 0.05],
-  foam: [3600, 1500, 0.22, 0.03],
+/** Par liquide : bulles par seconde et hauteur. La mousse est plus légère que le café. */
+const POUR: Record<Layer["kind"], readonly [number, number]> = {
+  coffee: [20, 1],
+  crema: [16, 1.1],
+  chocolate: [16, 0.85],
+  milk: [20, 1.15],
+  foam: [12, 1.4],
 };
-const VOLUME = 0.5;
+const VOLUME = 0.8;
+const WATER = 0.25;
 
 /** Démarre le moteur audio ; `undefined` si le navigateur n'en a pas. */
 export function startSound(): CoffeeSound | undefined {
@@ -32,76 +34,87 @@ export function startSound(): CoffeeSound | undefined {
   const master = new GainNode(ctx, { gain: VOLUME });
   master.connect(ctx.destination);
 
-  const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
-  const samples = buffer.getChannelData(0);
-  for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+  /** Du bruit adouci : chaque échantillon suit le précédent de loin. */
+  const softNoise = (seconds: number, softness: number, shape: (position: number) => number) => {
+    const buffer = ctx.createBuffer(1, ctx.sampleRate * seconds, ctx.sampleRate);
+    const samples = buffer.getChannelData(0);
+    let value = 0;
+    for (let i = 0; i < samples.length; i++) {
+      value += (Math.random() * 2 - 1 - value) * softness;
+      samples[i] = value * shape(i / samples.length);
+    }
+    return buffer;
+  };
+  const room = new ConvolverNode(ctx, { buffer: softNoise(1.4, 0.25, (x) => (1 - x) ** 4) });
+  room.connect(new GainNode(ctx, { gain: 0.5 })).connect(master);
 
-  const noise = (type: BiquadFilterType, frequency: number) => {
-    const source = new AudioBufferSourceNode(ctx, { buffer, loop: true });
-    const filter = new BiquadFilterNode(ctx, { type, frequency, Q: 1.2 });
-    const gain = new GainNode(ctx, { gain: 0 });
-    source.connect(filter).connect(gain).connect(master);
-    source.start();
-    return { source, filter, gain: gain.gain };
-  };
-  const tone = (type: OscillatorType, frequency: number) => {
-    const source = new OscillatorNode(ctx, { type, frequency });
-    const gain = new GainNode(ctx, { gain: 0 });
-    source.connect(gain).connect(master);
-    source.start();
-    return { source, gain: gain.gain };
-  };
-  /** Attaque brève puis extinction, et arrêt de la source. */
-  const hit = (
-    { source, gain }: { source: AudioScheduledSourceNode; gain: AudioParam },
-    volume: number,
-    seconds: number,
-    delay = 0,
-  ) => {
+  const water = new AudioBufferSourceNode(ctx, {
+    // fondu aux deux bouts : la boucle ne claque pas
+    buffer: softNoise(4, 0.005, (x) => 12 * Math.min(1, x * 8, (1 - x) * 8)),
+    loop: true,
+  });
+  const flow = new GainNode(ctx, { gain: 0 });
+  water
+    .connect(new BiquadFilterNode(ctx, { type: "lowpass", frequency: 600 }))
+    .connect(flow)
+    .connect(master);
+  water.start();
+
+  /** Une note qui glisse de `from` à `to` et s'éteint. */
+  const note = (from: number, to: number, volume: number, seconds: number, delay = 0) => {
     const t = ctx.currentTime + delay;
-    gain.setValueAtTime(0, t);
-    gain.linearRampToValueAtTime(volume, t + 0.008);
-    gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+    const source = new OscillatorNode(ctx, { frequency: from });
+    const gain = new GainNode(ctx, { gain: 0 });
+    source.frequency.setValueAtTime(from, t);
+    source.frequency.exponentialRampToValueAtTime(to, t + seconds);
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(volume, t + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+    source.connect(gain).connect(master);
+    gain.connect(room);
+    source.start(t);
     source.stop(t + seconds);
   };
-
-  const flow = noise("bandpass", 500);
-  const pump = tone("triangle", 100);
+  const bubble = (pitch: number, delay: number) => {
+    const from = (320 + Math.random() ** 2 * 700) * pitch;
+    note(from, from * 1.3, 0.03 + Math.random() * 0.09, 0.03 + Math.random() * 0.05, delay);
+  };
 
   // onglet en arrière-plan : le café ne coule pas dans le vide
   const onVisibility = () => void (document.hidden ? ctx.suspend() : ctx.resume());
   document.addEventListener("visibilitychange", onVisibility);
 
-  let last = "";
+  let last: Layer["kind"] | null = null;
+  let next = 0;
   return {
     pour(kind, level) {
-      const key = `${kind}${Math.round(level * 40)}`;
-      if (key === last) return;
-      last = key;
-      const [base, rise, volume, hum] = kind ? POUR[kind] : [500, 0, 0, 0];
       const now = ctx.currentTime;
-      flow.filter.frequency.setTargetAtTime(base + rise * level, now, 0.1);
-      flow.gain.setTargetAtTime(volume, now, 0.1);
-      pump.gain.setTargetAtTime(hum, now, 0.1);
+      if (kind !== last) flow.gain.setTargetAtTime(kind ? WATER : 0, now, 0.25);
+      last = kind;
+      if (!kind) return;
+      const [rate, pitch] = POUR[kind];
+      // on prépare un dixième de seconde d'avance, pour rester régulier si une image tarde
+      next = Math.max(next, now);
+      while (next < now + 0.1) {
+        bubble(pitch * (1 + 0.7 * level), next - now);
+        next -= Math.log(1 - Math.random()) / rate;
+      }
     },
-    grind() {
-      hit(noise("bandpass", 2400), 0.5, 0.9);
-      hit(tone("sawtooth", 170), 0.12, 0.9);
+    place() {
+      note(210, 130, 0.5, 0.11);
+      note(1480, 1470, 0.035, 0.16);
     },
     plop() {
-      const drop = tone("sine", 300);
-      drop.source.frequency.exponentialRampToValueAtTime(900, ctx.currentTime + 0.09);
-      hit(drop, 0.5, 0.14);
+      note(330, 690, 0.2, 0.13);
     },
     ready() {
-      hit(tone("sine", 1047), 0.4, 0.9);
-      hit(tone("sine", 1568), 0.35, 1.3, 0.16);
+      note(523, 523, 0.2, 1.6);
+      note(784, 784, 0.18, 1.6, 0.18);
     },
     spill() {
-      [2300, 3150, 2700].forEach((f, i) => {
-        hit(tone("sine", f), 0.25, 0.25, 0.45 + i * 0.13);
-      });
-      hit(noise("lowpass", 900), 0.9, 1.2, 0.5);
+      // le verre bascule, puis se vide
+      note(210, 110, 0.45, 0.16, 0.45);
+      for (let i = 0; i < 16; i++) bubble(1.2 - i * 0.04, 0.55 + i * 0.05 + Math.random() * 0.04);
     },
     stop() {
       document.removeEventListener("visibilitychange", onVisibility);
