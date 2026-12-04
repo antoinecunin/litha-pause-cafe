@@ -378,6 +378,40 @@ describe("<litha-pause-cafe>", () => {
     });
   });
 
+  describe("retiré ou hors du document", () => {
+    it("retiré du document, une tâche en erreur rejette quand même", async () => {
+      vi.useFakeTimers();
+      const boom = () => Promise.reject(new Error("boom"));
+      const before = brew(() => new Promise((r) => setTimeout(r, 500)).then(boom));
+      const beforeFails = expect(before).rejects.toThrow("boom");
+      document.querySelector("litha-pause-cafe")?.remove();
+      await vi.advanceTimersByTimeAsync(8000);
+      await beforeFails;
+
+      const during = brew(boom);
+      const duringFails = expect(during).rejects.toThrow("boom");
+      await vi.advanceTimersByTimeAsync(5000);
+      const el = document.querySelector("litha-pause-cafe") as LithaPauseCafe;
+      document.body.prepend(el); // déplacé : le choix reste proposé
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(shadow(el).querySelector<HTMLElement>(".retry")?.hidden).toBe(false);
+      el.remove();
+      await vi.advanceTimersByTimeAsync(1000);
+      await duringFails;
+    });
+
+    it("fermé ou terminé avant son insertion, il ne s'ouvre pas ensuite", async () => {
+      const closed = document.createElement("litha-pause-cafe") as LithaPauseCafe;
+      closed.show();
+      await closed.close();
+      const container = document.createElement("div");
+      await brew(Promise.resolve(1), { container });
+      document.body.append(closed, container);
+      expect(closed.state).toBe("closed");
+      expect((container.firstChild as LithaPauseCafe).state).toBe("closed");
+    });
+  });
+
   describe("textes et langues", () => {
     const label = (el: LithaPauseCafe) => shadow(el).querySelector(".label")?.textContent;
     const stepLabelOf = (el: LithaPauseCafe, p: number) =>

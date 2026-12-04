@@ -277,6 +277,10 @@ export class LithaPauseCafe extends Base {
     clearTimeout(this.#autoCloseTimer);
     this.#stopLoop();
     this.#stopSound();
+    // retiré pour de bon (pas seulement déplacé) : plus personne ne peut répondre à « Réessayer »
+    queueMicrotask(() => {
+      if (!this.isConnected) this.#retryChoice?.(false);
+    });
   }
 
   attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null) {
@@ -383,7 +387,8 @@ export class LithaPauseCafe extends Base {
   complete(): void {
     if (this.#closing || (this.state !== "brewing" && this.state !== "closed")) return;
     if (this.state === "closed") this.#openDialog();
-    if (this.state !== "brewing") return; // pas dans le document, ou déjà prêt à l'ouverture
+    if (this.state === "closed") this.open = false; // pas dans le document : rien à ouvrir plus tard
+    if (this.state !== "brewing") return; // ou déjà prêt à l'ouverture
     this.#stopSimulation();
     this.#target = 100;
     if (canAnimate() && this.#shown < 99.5) {
@@ -407,7 +412,10 @@ export class LithaPauseCafe extends Base {
 
   /** Ferme la fenêtre (en tendant le verre si la boisson est prête). Résout une fois fermée. */
   close(): Promise<void> {
-    if (this.state === "closed") return Promise.resolve();
+    if (this.state === "closed") {
+      this.open = false; // ouverture demandée avant l'insertion dans le document
+      return Promise.resolve();
+    }
     if (this.#closing) return this.#closing;
     clearTimeout(this.#autoCloseTimer);
     this.#stopSimulation();
@@ -588,7 +596,7 @@ export class LithaPauseCafe extends Base {
       await Promise.race([emptied, wait(SPILL_MAX_MS)]);
     } else this.#ui.puddle.setAttribute("rx", "26");
 
-    if (canRetry && stillSpilled()) {
+    if (canRetry && stillSpilled() && this.isConnected) {
       const retry = await new Promise<boolean>((choose) => {
         this.#retryChoice = choose;
         this.#render();
