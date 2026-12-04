@@ -200,8 +200,8 @@ export class LithaPauseCafe extends Base {
   #closeTimer: ReturnType<typeof setTimeout> | undefined;
   /** Résout la promesse renvoyée par close(). */
   #closed: (() => void) | undefined;
-  /** Incrémenté à chaque ouverture : une suite asynchrone vérifie qu'elle concerne toujours la même. */
-  #session = 0;
+  /** Incrémenté à chaque fermeture : une suite asynchrone vérifie que « sa » fenêtre est toujours là. */
+  #closes = 0;
 
   constructor() {
     super();
@@ -413,6 +413,7 @@ export class LithaPauseCafe extends Base {
     this.#stopSimulation();
     this.#stopTimers();
     this.#completing = false;
+    this.#closes += 1;
     this.#retryChoice?.(false);
     const closing = new Promise<void>((resolve) => {
       this.#closed = resolve;
@@ -442,6 +443,8 @@ export class LithaPauseCafe extends Base {
     if (Array.isArray(input)) return this.#trackAll(input as readonly Promise<T>[]);
     const task = input as Task<T>;
     const run = typeof task === "function" ? task : undefined;
+    this.#renew();
+    const closes = this.#closes;
     for (;;) {
       const abort = run ? new AbortController() : undefined;
       this.#abort = abort;
@@ -456,10 +459,11 @@ export class LithaPauseCafe extends Base {
         const result = await (run && abort
           ? Promise.race([run(abort.signal, report), rejectOnAbort(abort.signal)])
           : (task as Promise<T>));
-        this.complete();
+        if (closes === this.#closes) this.complete();
         return result;
       } catch (error) {
         if (abort?.signal.aborted) throw error; // annulé : la fenêtre se ferme déjà
+        if (closes !== this.#closes) throw error;
         const retry = await this.#fail(run !== undefined && !this.hasAttribute("no-retry"));
         if (!retry) throw error;
       } finally {
@@ -470,7 +474,14 @@ export class LithaPauseCafe extends Base {
 
   // ---------- interne : déroulement ----------
 
+  /** Nouvelle tâche alors que la boisson précédente est prête ou servie : on repart d'un verre vide. */
+  #renew() {
+    if (this.#closing || this.#completing || this.state === "ready") this.#finishClose(true);
+  }
+
   async #trackAll<T>(tasks: readonly Promise<T>[]): Promise<T[]> {
+    this.#renew();
+    const closes = this.#closes;
     try {
       let done = 0;
       this.#trackedProgress = true;
@@ -480,15 +491,15 @@ export class LithaPauseCafe extends Base {
         tasks.map((t) =>
           t.then((value) => {
             done += 1;
-            this.progress = (done / tasks.length) * 100;
+            if (closes === this.#closes) this.progress = (done / tasks.length) * 100;
             return value;
           }),
         ),
       );
-      this.complete();
+      if (closes === this.#closes) this.complete();
       return result;
     } catch (error) {
-      await this.#fail(false);
+      if (closes === this.#closes) await this.#fail(false);
       throw error;
     }
   }
@@ -496,6 +507,7 @@ export class LithaPauseCafe extends Base {
   /** Fin de la fermeture. `reopening` : la fenêtre se rouvre aussitôt, on n'annonce pas litha-close. */
   #finishClose(reopening = false) {
     clearTimeout(this.#closeTimer);
+    clearTimeout(this.#autoCloseTimer);
     if (this.#ui.dialog.open) this.#ui.dialog.close();
     this.#stopLoop();
     this.#reset();
@@ -513,8 +525,6 @@ export class LithaPauseCafe extends Base {
     if (!this.isConnected) return;
     if (this.#closing) this.#finishClose(true);
     if (this.state !== "closed") return;
-    this.#session += 1;
-    clearTimeout(this.#autoCloseTimer);
     this.#drink = this.#resolveDrink();
     this.#texts = undefined; // la langue de la page a pu changer depuis
     this.#applyTexts();
@@ -559,8 +569,8 @@ export class LithaPauseCafe extends Base {
    */
   async #fail(canRetry: boolean): Promise<boolean> {
     if (this.#closing || this.state === "closed" || this.state === "spilled") return false;
-    const session = this.#session;
-    const stillSpilled = () => session === this.#session && this.state === "spilled";
+    const closes = this.#closes;
+    const stillSpilled = () => closes === this.#closes && this.state === "spilled";
     this.#completing = false;
     this.#stopTimers();
     this.#stopSimulation();

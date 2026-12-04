@@ -340,6 +340,44 @@ describe("<litha-pause-cafe>", () => {
     });
   });
 
+  describe("tâches et fenêtre", () => {
+    it("une tâche finie après la fermeture ne rouvre rien et ne touche pas au chargement suivant", async () => {
+      vi.useFakeTimers();
+      const el = mount();
+      const late = <T>(value: T, ms: number) =>
+        new Promise<T>((resolve) => setTimeout(() => resolve(value), ms));
+      const one = el.track(late(1, 1000));
+      const all = el.track([late(2, 1000), late(3, 2000)]);
+      const failing = el.track(() => late(0, 1000).then(() => Promise.reject(new Error("boom"))));
+      const failed = expect(failing).rejects.toThrow("boom");
+      const closed = el.close();
+      await vi.advanceTimersByTimeAsync(500);
+      await closed;
+      await vi.advanceTimersByTimeAsync(700);
+      expect(el.state).toBe("closed");
+      el.show();
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(el.state).toBe("brewing");
+      expect(el.progress).toBeNull();
+      expect(await one).toBe(1);
+      expect(await all).toEqual([2, 3]);
+      await failed;
+    });
+
+    it("deux track() de suite : la seconde tâche a droit à sa préparation", async () => {
+      vi.useFakeTimers();
+      const el = mount({ "auto-close": "3000" });
+      await el.track([Promise.resolve(1)]);
+      const second = el.track(new Promise((resolve) => setTimeout(resolve, 9000)));
+      await vi.advanceTimersByTimeAsync(8000);
+      expect(el.state).toBe("brewing");
+      expect(el.progress).toBeNull();
+      await vi.advanceTimersByTimeAsync(3000);
+      await second;
+      expect(el.state).toBe("ready");
+    });
+  });
+
   describe("textes et langues", () => {
     const label = (el: LithaPauseCafe) => shadow(el).querySelector(".label")?.textContent;
     const stepLabelOf = (el: LithaPauseCafe, p: number) =>
