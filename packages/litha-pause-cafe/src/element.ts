@@ -426,7 +426,6 @@ export class LithaPauseCafe extends Base {
       return Promise.resolve();
     }
     if (this.#closing) return this.#closing;
-    clearTimeout(this.#autoCloseTimer);
     this.#stopSimulation();
     this.#stopTimers();
     this.#completing = false;
@@ -577,6 +576,7 @@ export class LithaPauseCafe extends Base {
 
   /** Prêt : fermeture automatique, ou bouton « Déguster ». */
   #offerClose() {
+    clearTimeout(this.#autoCloseTimer);
     const delay = this.#msAttr("auto-close");
     if (delay !== undefined) {
       this.#autoCloseTimer = setTimeout(() => void this.close(), delay);

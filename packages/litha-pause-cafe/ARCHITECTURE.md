@@ -47,7 +47,8 @@ Règles à respecter :
 
 - **On ne ferme jamais pendant `brewing`** sauf annulation explicite : Échap n'annule que si la croix est affichée, un clic à l'extérieur ne fait rien. Si le navigateur ferme la `<dialog>` de lui-même, elle est rouverte (écouteur `close`).
 - **« Prêt » n'est annoncé que verre plein** : `complete()` met la cible à 100 et laisse la boucle finir le remplissage (`#completing`), puis appelle `#becomeReady()`.
-- **Sessions** : `#session` est incrémenté à chaque ouverture. Une suite asynchrone (fin du renversement) vérifie qu'elle concerne toujours la même session avant de fermer.
+- **Sessions** : `#closes` est incrémenté à chaque fermeture. Une suite asynchrone (fin d'une tâche, fin du renversement) vérifie que sa fenêtre n'a pas été fermée avant d'agir dessus.
+- **Réouverture** : `show()` ou `track()` pendant la fermeture la termine aussitôt, sans émettre `litha-close` (un composant piloté par cet événement se refermerait).
 
 ## Progression : cible et affichage
 
