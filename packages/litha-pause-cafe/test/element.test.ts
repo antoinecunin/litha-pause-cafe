@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { findDrink } from "../src/drinks";
-import { brew, type LithaPauseCafe } from "../src/index";
+import { brew, type LithaPauseCafe, type TextsOverride } from "../src/index";
 import { stepLabel } from "../src/texts";
 
 const mount = (attrs: Record<string, string> = {}) => {
@@ -542,6 +542,16 @@ describe("<litha-pause-cafe>", () => {
       // nom personnalisé : pas mis en minuscules
       await vi.waitFor(() => expect(label(el)).toBe("Cappu Litha servi !"));
       expect(shadow(el).querySelector(".screen-name")?.textContent).toBe("Cappu Litha");
+    });
+
+    it("un texte `undefined` garde le texte d'origine", async () => {
+      const el = mount({ drink: "cappuccino", progress: "0" });
+      const partial = { ready: undefined, tips: undefined, jokes: undefined };
+      el.texts = partial as unknown as TextsOverride;
+      el.show();
+      expect(label(el)).toBe("Mouture des grains…");
+      el.complete();
+      await vi.waitFor(() => expect(label(el)).toBe("Votre cappuccino est prêt\u202f!"));
     });
 
     it("accepte une liste d'étapes répartie sur la progression", () => {

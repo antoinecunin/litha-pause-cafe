@@ -194,17 +194,22 @@ export function localeFor(lang: string | null | undefined): Locale {
 export function resolveTexts(locale: Locale, override?: TextsOverride): LoaderTexts {
   const base = LOCALES[locale];
   if (!override) return base;
+  const { steps } = override;
   return {
     ...base,
-    ...override,
+    ...defined(override),
     // vos anecdotes remplacent aussi nos traits d'humour
     jokes: override.jokes ?? (override.tips ? [] : base.jokes),
-    steps: isList(override.steps)
-      ? override.steps
-      : { ...(base.steps as CoffeeSteps), ...override.steps },
+    steps: isList(steps) ? steps : { ...(base.steps as CoffeeSteps), ...defined(steps) },
     drinks: { ...base.drinks, ...override.drinks },
   };
 }
+
+/** Sans les clés à `undefined` (texte facultatif non renseigné) : elles gardent le texte d'origine. */
+const defined = <T extends object>(texts: T | undefined) =>
+  Object.fromEntries(
+    Object.entries(texts ?? {}).filter(([, text]) => text !== undefined),
+  ) as Partial<T>;
 
 const isList = (steps: unknown): steps is readonly string[] => Array.isArray(steps);
 
