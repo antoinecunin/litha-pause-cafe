@@ -2,6 +2,8 @@
 
 Défi **Litha Coffee Loading** : paquet npm `litha-pause-cafe` + page de démo.
 
+- **Démo** : https://litha-pause-cafe.vercel.app
+- **Paquet npm** : https://www.npmjs.com/package/litha-pause-cafe
 - [Documentation du paquet](packages/litha-pause-cafe/README.md) (utilisation, API, personnalisation)
 - [Architecture](packages/litha-pause-cafe/ARCHITECTURE.md) (fonctionnement interne, pour contribuer)
 
