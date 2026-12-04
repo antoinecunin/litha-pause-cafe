@@ -3,7 +3,7 @@ import type { TextsOverride } from "./texts";
 
 export type { LithaEventMap, LoaderState, Task } from "./element";
 export type { CoffeeSteps, LoaderTexts, Locale, TextsOverride } from "./texts";
-export { LOCALES, TIPS } from "./texts";
+export { LOCALES } from "./texts";
 export { LithaPauseCafe };
 
 export const TAG_NAME = "litha-pause-cafe";

@@ -180,9 +180,6 @@ const en: LoaderTexts = {
 export const LOCALES = { fr, en } as const satisfies Record<string, LoaderTexts>;
 export type Locale = keyof typeof LOCALES;
 
-/** Anecdotes Litha en français (compatibilité). */
-export const TIPS: readonly string[] = fr.tips;
-
 /** Langue utilisée pour un code BCP 47 (`fr-CA` → fr) : anglais pour toute langue non fournie, français si aucune. */
 export function localeFor(lang: string | null | undefined): Locale {
   const code = (lang ?? "").trim().toLowerCase().split("-")[0];

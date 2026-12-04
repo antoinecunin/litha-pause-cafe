@@ -59,10 +59,12 @@ await brew((signal, report) => upload(file, { signal, onProgress: (percent) => r
 | tableau de promesses                    | réelle (tâches terminées)                      | idem                                                                                  | non                                                                                  |
 | fonction `(signal, report) => promesse` | durée inconnue, ou réelle avec `report(0-100)` | le verre se renverse ; « Réessayer » relance la fonction, « Fermer » relance l'erreur | « Annuler » après 8 s : le signal est annulé, `brew()` rejette avec une `AbortError` |
 
+`brew()` rend la main dès que la tâche est finie, sans attendre que la boisson soit bue. Pour enchaîner plusieurs tâches, passez un tableau ou une seule fonction : deux `brew()` à la suite ouvrent deux fenêtres.
+
 ### En HTML
 
 ```html
-<script type="module" src="https://esm.sh/litha-pause-cafe"></script>
+<script type="module" src="https://esm.sh/litha-pause-cafe@1"></script>
 
 <litha-pause-cafe id="loader" drink="cappuccino" sugar="1"></litha-pause-cafe>
 <script type="module">
@@ -165,6 +167,8 @@ Avec `prefers-reduced-motion`, plus d'effets animés : pas de verre qui se renve
 ## API
 
 ### Attributs
+
+Un attribut sans valeur s'active par sa seule présence : `sound="false"` active quand même le son. En Vue, écrivez `:sound="actif || null"` ; en Angular, `[attr.sound]="actif ? '' : null"` et `[attr.sugar]="2"`.
 
 | Attribut       | Description                                                                                              |
 | -------------- | -------------------------------------------------------------------------------------------------------- |

@@ -330,7 +330,7 @@ const data = await brew(
           <article>
             <h3>HTML</h3>
             <pre>
-              <code>{`<script type="module" src="https://esm.sh/litha-pause-cafe"></script>
+              <code>{`<script type="module" src="https://esm.sh/litha-pause-cafe@1"></script>
 
 <litha-pause-cafe open progress="40">
 </litha-pause-cafe>`}</code>
