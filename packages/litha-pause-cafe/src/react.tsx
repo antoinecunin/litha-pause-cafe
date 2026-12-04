@@ -100,7 +100,8 @@ export const LithaPauseCafe = forwardRef<LoaderElement | null, LithaPauseCafePro
       };
     }, [onReady, onClose, onCancel]);
 
-    const attrs: Record<string, unknown> = { ref, style };
+    // l'élément pose lui-même son attribut `state`, parfois avant l'hydratation d'une page rendue côté serveur
+    const attrs: Record<string, unknown> = { ref, style, suppressHydrationWarning: true };
     if (className) attrs.class = className; // `class` : React 18 n'y traduit pas `className`
     if (props.lang) attrs.lang = props.lang;
     if (props.label) attrs.label = props.label;
