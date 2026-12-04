@@ -767,7 +767,7 @@ export class LithaPauseCafe extends Base {
   /** Démarre ou arrête le son selon l'attribut, le choix de l'utilisateur et l'état. */
   #syncSound() {
     const { state } = this;
-    const on = this.hasAttribute("sound") && !muted && state !== "closed";
+    const on = this.hasAttribute("sound") && !muted && state !== "closed" && this.isConnected;
     if (on && !this.#sound) {
       this.#sound = startSound();
       if (state === "brewing" && this.#shown < 5) this.#sound?.place();
@@ -936,6 +936,7 @@ export class LithaPauseCafe extends Base {
     }
     const flowing = state === "brewing" ? (pouring?.kind ?? null) : null;
     ui.beans.classList.toggle("grinding", flowing === "coffee");
+    if (muted) this.#stopSound(); // coupé depuis un autre loader de la page
     this.#sound?.pour(flowing, fraction);
 
     // écran rond

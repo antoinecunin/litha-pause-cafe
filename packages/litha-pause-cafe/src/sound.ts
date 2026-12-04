@@ -27,10 +27,19 @@ const POUR: Record<Layer["kind"], readonly [number, number]> = {
 const VOLUME = 0.8;
 const WATER = 0.25;
 
-/** Démarre le moteur audio ; `undefined` si le navigateur n'en a pas. */
+/** Démarre le moteur audio ; `undefined` si le navigateur n'en a pas ou le refuse. */
 export function startSound(): CoffeeSound | undefined {
-  if (typeof AudioContext === "undefined") return undefined;
-  const ctx = new AudioContext();
+  let ctx: AudioContext | undefined;
+  try {
+    ctx = new AudioContext();
+    return createSound(ctx);
+  } catch {
+    void ctx?.close();
+    return undefined; // le chargement continue sans son
+  }
+}
+
+function createSound(ctx: AudioContext): CoffeeSound {
   const master = new GainNode(ctx, { gain: VOLUME });
   master.connect(ctx.destination);
 
@@ -63,26 +72,32 @@ export function startSound(): CoffeeSound | undefined {
   /** Une note qui glisse de `from` à `to` et s'éteint. */
   const note = (from: number, to: number, volume: number, seconds: number, delay = 0) => {
     const t = ctx.currentTime + delay;
-    const source = new OscillatorNode(ctx, { frequency: from });
-    const gain = new GainNode(ctx, { gain: 0 });
-    source.frequency.setValueAtTime(from, t);
-    source.frequency.exponentialRampToValueAtTime(to, t + seconds);
-    gain.gain.setValueAtTime(0, t);
-    gain.gain.linearRampToValueAtTime(volume, t + 0.006);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
-    source.connect(gain).connect(master);
-    gain.connect(room);
-    source.start(t);
-    source.stop(t + seconds);
+    try {
+      const source = new OscillatorNode(ctx, { frequency: from });
+      const gain = new GainNode(ctx, { gain: 0 });
+      source.frequency.setValueAtTime(from, t);
+      source.frequency.exponentialRampToValueAtTime(to, t + seconds);
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(volume, t + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+      source.connect(gain).connect(master);
+      gain.connect(room);
+      source.start(t);
+      source.stop(t + seconds);
+    } catch {
+      // une note perdue ne doit pas interrompre la boucle d'animation, donc le chargement
+    }
   };
   const bubble = (pitch: number, delay: number) => {
     const from = (320 + Math.random() ** 2 * 700) * pitch;
     note(from, from * 1.3, 0.03 + Math.random() * 0.09, 0.03 + Math.random() * 0.05, delay);
   };
 
-  // onglet en arrière-plan : le café ne coule pas dans le vide
-  const onVisibility = () => void (document.hidden ? ctx.suspend() : ctx.resume());
-  document.addEventListener("visibilitychange", onVisibility);
+  // onglet en arrière-plan : le café ne coule pas dans le vide ;
+  // son bloqué par le navigateur : il démarre au premier clic ou à la première touche
+  const wake = () => void (document.hidden ? ctx.suspend() : ctx.resume());
+  const wakeOn = ["visibilitychange", "click", "keydown"];
+  for (const type of wakeOn) document.addEventListener(type, wake, true);
 
   let last: Layer["kind"] | null = null;
   let next = 0;
@@ -117,7 +132,7 @@ export function startSound(): CoffeeSound | undefined {
       for (let i = 0; i < 16; i++) bubble(1.2 - i * 0.04, 0.55 + i * 0.05 + Math.random() * 0.04);
     },
     stop() {
-      document.removeEventListener("visibilitychange", onVisibility);
+      for (const type of wakeOn) document.removeEventListener(type, wake, true);
       master.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
       setTimeout(() => void ctx.close(), 300);
     },

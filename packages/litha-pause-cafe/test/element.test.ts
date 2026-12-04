@@ -424,6 +424,78 @@ describe("<litha-pause-cafe>", () => {
     });
   });
 
+  describe("son", () => {
+    /** Web Audio minimal : les nœuds et paramètres acceptent tout. */
+    const fakeAudio = (broken: string[] = []) => {
+      const contexts: { state: string }[] = [];
+      const param = () => new Proxy({}, { get: () => () => {} });
+      class Node {
+        gain = param();
+        frequency = param();
+        connect = (to: unknown) => to;
+        start() {}
+        stop() {}
+      }
+      class Context {
+        state = "running";
+        currentTime = 0;
+        sampleRate = 100;
+        constructor() {
+          contexts.push(this);
+        }
+        createBuffer = (_: number, length: number) => ({
+          getChannelData: () => new Float32Array(length),
+        });
+        close = async () => {
+          this.state = "closed";
+        };
+        resume() {}
+      }
+      const nodes = ["GainNode", "ConvolverNode", "AudioBufferSourceNode", "BiquadFilterNode"];
+      for (const name of [...nodes, "OscillatorNode"]) vi.stubGlobal(name, Node);
+      vi.stubGlobal("AudioContext", Context);
+      for (const name of broken)
+        vi.stubGlobal(
+          name,
+          class {
+            constructor() {
+              throw new Error("audio");
+            }
+          },
+        );
+      return contexts;
+    };
+
+    it("une erreur de Web Audio n'empêche pas le chargement", async () => {
+      for (const broken of ["AudioContext", "ConvolverNode", "OscillatorNode"]) {
+        const contexts = fakeAudio([broken]);
+        const el = mount({ open: "", progress: "50", sound: "", "auto-close": "1" });
+        expect(shadow(el).querySelector("dialog")?.open).toBe(true);
+        el.complete();
+        await vi.waitFor(() => expect(el.state).toBe("closed"), { timeout: 4000 });
+        await vi.waitFor(() => expect(contexts.every((c) => c.state === "closed")).toBe(true));
+      }
+    });
+
+    it("un loader retiré du document ne relance pas le son en finissant", async () => {
+      const contexts = fakeAudio();
+      const el = mount({ open: "", progress: "50", sound: "" });
+      el.remove();
+      el.complete();
+      await vi.waitFor(() => expect(el.state).toBe("ready"));
+      expect(contexts).toHaveLength(1);
+    });
+
+    it("couper le son le coupe dans tous les loaders ouverts", async () => {
+      const contexts = fakeAudio();
+      mount({ open: "", sound: "" });
+      const button = shadow(mount({ open: "", sound: "" })).querySelector<HTMLElement>(".sound");
+      button?.click();
+      await vi.waitFor(() => expect(contexts.map((c) => c.state)).toEqual(["closed", "closed"]));
+      button?.click(); // le choix vaut pour toute la page : on le remet
+    });
+  });
+
   describe("textes et langues", () => {
     const label = (el: LithaPauseCafe) => shadow(el).querySelector(".label")?.textContent;
     const stepLabelOf = (el: LithaPauseCafe, p: number) =>
