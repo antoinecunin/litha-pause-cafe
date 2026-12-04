@@ -16,12 +16,9 @@ body {
   margin: 0;
 }
 main {
-  max-width: 960px;
+  max-width: 1180px;
   margin: 0 auto;
   padding: 48px 20px 80px;
-}
-.hero {
-  margin-bottom: 48px;
 }
 .eyebrow {
   text-transform: uppercase;
@@ -212,4 +209,84 @@ a {
   border-radius: 10px;
   background: #fff;
   cursor: pointer;
+}
+
+/* texte et réglages à gauche, la machine reste visible à droite pendant qu'on la règle */
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 440px;
+  grid-template-rows: auto 1fr;
+  column-gap: 64px;
+}
+.vitrine-cadre {
+  grid-area: 1 / 2 / span 2;
+  position: sticky;
+  top: 32px;
+  align-self: start;
+  min-width: 0;
+}
+.vitrine {
+  --litha-size: 400px;
+}
+.install {
+  display: block;
+  margin-top: 20px;
+}
+button.ghost {
+  font-size: 0.95rem;
+  padding: 8px 16px;
+  border-width: 1.5px;
+}
+.cta button.ghost {
+  font-size: 1rem;
+  padding: 10px 18px;
+}
+.launch {
+  margin-top: 16px;
+}
+.cases {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 4px 24px;
+  margin-top: 12px;
+}
+.cases h3 {
+  margin-bottom: 10px;
+}
+.cases button {
+  display: block;
+  margin-bottom: 8px;
+}
+.cases div:last-child {
+  grid-column: 1 / -1;
+}
+.cases div:last-child button {
+  display: inline-block;
+  margin-right: 8px;
+}
+.settings {
+  row-gap: 10px;
+}
+@media (max-width: 960px) {
+  .cta {
+    gap: 12px 8px;
+  }
+  .cta button:first-child {
+    margin-right: 30%;
+  }
+  .cta button.ghost {
+    font-size: 0.95rem;
+    padding: 10px 14px;
+  }
+  .top {
+    display: block;
+  }
+  .vitrine-cadre {
+    position: static;
+    max-width: 440px;
+    margin: 28px auto 0;
+  }
+  .vitrine {
+    --litha-size: 270px;
+  }
 }

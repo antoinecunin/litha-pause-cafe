@@ -1,6 +1,7 @@
-import { brew } from "litha-pause-cafe";
+import { type BrewOptions, brew } from "litha-pause-cafe";
 import { LithaCoffeeLoader } from "litha-pause-cafe/react";
 import { useState } from "react";
+import { Vitrine } from "./Vitrine";
 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -126,7 +127,7 @@ export function App() {
     setLog("5 requêtes terminées (progression réelle).");
   };
 
-  const upload = async () => {
+  const upload = async (options: BrewOptions = opts) => {
     setLog("Envoi d'un fichier, de 0 à 100 %…");
     // la fonction donne sa progression réelle avec report()
     await brew(async (_signal, report) => {
@@ -134,8 +135,13 @@ export function App() {
         report(p);
         await wait(100);
       }
-    }, opts);
+    }, options);
     setLog("Fichier envoyé (progression réelle).");
+  };
+
+  const christmas = () => {
+    setTheme("Noël");
+    return upload({ ...opts, style: {}, theme: "noel" });
   };
 
   const autoClose = async () => {
@@ -168,131 +174,145 @@ export function App() {
 
   return (
     <main>
-      <header className="hero">
-        <p className="eyebrow">Nuit de l'Info 2026 · Défi Litha Espresso</p>
-        <h1>
-          Faites couler le café,
-          <br />
-          pas les performances.
-        </h1>
-        <p className="lead">
-          <code>litha-pause-cafe</code> transforme vos temps de chargement en pause-café : une
-          machine Litha remplit votre verre au rythme de vos requêtes. Un Web Component léger,
-          utilisable avec React, Vue, Svelte, Angular ou du HTML simple.
-        </p>
-        <div className="cta">
-          <button type="button" onClick={upload}>
-            Servez-moi un café
-          </button>
-          <code>npm install litha-pause-cafe</code>
-        </div>
-      </header>
+      <div className="top">
+        <header className="hero">
+          <p className="eyebrow">Nuit de l'Info 2026 · Défi Litha Espresso</p>
+          <h1>
+            Faites couler le café,
+            <br />
+            pas les performances.
+          </h1>
+          <p className="lead">
+            <code>litha-pause-cafe</code> transforme vos temps de chargement en pause-café : une
+            machine Litha remplit votre verre au rythme de vos requêtes. Un Web Component léger,
+            utilisable avec React, Vue, Svelte, Angular ou du HTML simple.
+          </p>
+          <div className="cta">
+            <button type="button" onClick={() => upload()}>
+              Servez-moi un café
+            </button>
+            <button type="button" className="ghost" onClick={failing}>
+              Renverser le café
+            </button>
+            <button type="button" className="ghost" onClick={christmas}>
+              Le servir à Noël
+            </button>
+          </div>
+          <code className="install">npm install litha-pause-cafe</code>
+        </header>
+        <Vitrine
+          drink={drink}
+          sugar={sugar}
+          lang={lang}
+          style={style}
+          {...(themeAttr && { theme: themeAttr })}
+        />
 
-      <section aria-labelledby="essayer">
-        <h2 id="essayer">Essayer</h2>
-        <fieldset className="themes">
-          <legend>Thème</legend>
-          {(Object.keys(THEMES) as ThemeName[]).map((name) => (
-            <label key={name}>
-              <input
-                type="radio"
-                name="theme"
-                checked={theme === name}
-                onChange={() => setTheme(name)}
-              />
-              {name}
-            </label>
-          ))}
-        </fieldset>
-        {custom && (
-          <div className="colors">
-            {COLORS.map(([name, label]) => (
+        <section className="try" aria-labelledby="essayer">
+          <h2 id="essayer">Essayer</h2>
+          <fieldset className="themes">
+            <legend>Thème</legend>
+            {(Object.keys(THEMES) as ThemeName[]).map((name) => (
               <label key={name}>
                 <input
-                  type="color"
-                  value={colors[name]}
-                  onChange={(e) => setColors({ ...colors, [name]: e.target.value })}
+                  type="radio"
+                  name="theme"
+                  checked={theme === name}
+                  onChange={() => setTheme(name)}
                 />
-                {label}
+                {name}
               </label>
             ))}
-            <pre>
-              <code>{`litha-coffee-loader {\n${Object.entries(customStyle)
-                .map(([name, value]) => `  ${name}: ${value};`)
-                .join("\n")}\n}`}</code>
-            </pre>
-          </div>
-        )}
-        <div className="settings">
-          <label>
-            Boisson
-            <select value={drink} onChange={(e) => setDrink(e.target.value)}>
-              {DRINKS.map(([id, name]) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
+          </fieldset>
+          {custom && (
+            <div className="colors">
+              {COLORS.map(([name, label]) => (
+                <label key={name}>
+                  <input
+                    type="color"
+                    value={colors[name]}
+                    onChange={(e) => setColors({ ...colors, [name]: e.target.value })}
+                  />
+                  {label}
+                </label>
               ))}
-            </select>
-          </label>
-          <label>
-            Langue du loader
-            <select value={lang} onChange={(e) => setLang(e.target.value as "fr" | "en")}>
-              <option value="fr">Français</option>
-              <option value="en">English</option>
-            </select>
-          </label>
-          <label>
-            Sucres : {sugar}
-            <input
-              type="range"
-              min={0}
-              max={3}
-              value={sugar}
-              onChange={(e) => setSugar(Number(e.target.value))}
-            />
-          </label>
-          <label className="check">
-            <input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} />
-            Ambiance sonore
-          </label>
-        </div>
-        <h3>Durée inconnue : la machine travaille, sans inventer de pourcentage</h3>
-        <div className="actions">
-          <button type="button" onClick={simulated}>
-            Chargement de durée inconnue
+              <pre>
+                <code>{`litha-coffee-loader {\n${Object.entries(customStyle)
+                  .map(([name, value]) => `  ${name}: ${value};`)
+                  .join("\n")}\n}`}</code>
+              </pre>
+            </div>
+          )}
+          <div className="settings">
+            <label>
+              Boisson
+              <select value={drink} onChange={(e) => setDrink(e.target.value)}>
+                {DRINKS.map(([id, name]) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Langue du loader
+              <select value={lang} onChange={(e) => setLang(e.target.value as "fr" | "en")}>
+                <option value="fr">Français</option>
+                <option value="en">English</option>
+              </select>
+            </label>
+            <label>
+              Sucres : {sugar}
+              <input
+                type="range"
+                min={0}
+                max={3}
+                value={sugar}
+                onChange={(e) => setSugar(Number(e.target.value))}
+              />
+            </label>
+            <label className="check">
+              <input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} />
+              Ambiance sonore
+            </label>
+          </div>
+          <button type="button" className="launch" onClick={() => upload()}>
+            Lancer avec ces réglages
           </button>
-          <button type="button" onClick={veryLong}>
-            Très longue attente (annulable)
-          </button>
-        </div>
-        <h3>Progression réelle, de 0 à 100 %</h3>
-        <div className="actions">
-          <button type="button" onClick={upload}>
-            Envoi d'un fichier
-          </button>
-          <button type="button" onClick={realProgress}>
-            Progression réelle (5 requêtes)
-          </button>
-          <button type="button" onClick={controlledRun}>
-            Composant React contrôlé
-          </button>
-        </div>
-        <h3>Et aussi</h3>
-        <div className="actions">
-          <button type="button" className="ghost" onClick={failing}>
-            Simuler une erreur (on renverse&#8239;!)
-          </button>
-          <button type="button" className="ghost" onClick={customTexts}>
-            Textes personnalisés
-          </button>
-          <button type="button" className="ghost" onClick={autoClose}>
-            Fermeture automatique
-          </button>
-        </div>
-        <output aria-live="polite" className="log">
-          {log}
-        </output>
-      </section>
+          <div className="cases">
+            <div>
+              <h3>Progression connue</h3>
+              <button type="button" className="ghost" onClick={realProgress}>
+                Progression réelle (5 requêtes)
+              </button>
+              <button type="button" className="ghost" onClick={controlledRun}>
+                Composant React contrôlé
+              </button>
+            </div>
+            <div>
+              <h3>Durée inconnue</h3>
+              <button type="button" className="ghost" onClick={simulated}>
+                Chargement de durée inconnue
+              </button>
+              <button type="button" className="ghost" onClick={veryLong}>
+                Très longue attente (annulable)
+              </button>
+            </div>
+            <div>
+              <h3>Sur mesure</h3>
+              <button type="button" className="ghost" onClick={customTexts}>
+                Textes personnalisés
+              </button>
+              <button type="button" className="ghost" onClick={autoClose}>
+                Fermeture automatique
+              </button>
+            </div>
+          </div>
+          <output aria-live="polite" className="log">
+            {log}
+          </output>
+        </section>
+      </div>
 
       <section aria-labelledby="usage">
         <h2 id="usage">Utilisation</h2>

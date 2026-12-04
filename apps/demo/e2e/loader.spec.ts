@@ -1,8 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
-/** Loaders créés par brew() (on exclut le composant React contrôlé, toujours présent). */
-const brewed = (page: Page) => page.locator("litha-coffee-loader:not(.controlled)");
+/** Loaders créés par brew() (on exclut ceux que React garde dans la page). */
+const brewed = (page: Page) => page.locator("litha-coffee-loader:not(.controlled, .vitrine)");
 
 /** L'anecdote est affichée, fondu d'apparition terminé (il fausse la mesure des contrastes). */
 async function tipShown(page: Page) {
@@ -27,7 +27,7 @@ test("progression réelle : le verre se remplit puis on déguste", async ({ page
 
   // la modale ouverte doit aussi être accessible
   const axe = await new AxeBuilder({ page })
-    .include("litha-coffee-loader:not(.controlled)")
+    .include("litha-coffee-loader:not(.controlled, .vitrine)")
     .analyze();
   expect(axe.violations).toEqual([]);
 
@@ -51,7 +51,7 @@ test("une erreur renverse le verre ; « Réessayer » relance, « Fermer » rela
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Simuler une erreur" }).click();
+  await page.getByRole("button", { name: "Renverser le café" }).click();
   const retry = page.getByRole("button", { name: "Réessayer" });
   await expect(retry).toBeVisible({ timeout: 10000 });
   await expect(retry).toBeFocused();
@@ -60,7 +60,7 @@ test("une erreur renverse le verre ; « Réessayer » relance, « Fermer » rela
   await page.getByRole("button", { name: "Déguster ☕" }).click();
   await expect(page.getByText("Réussi après 2 tentatives.")).toBeVisible();
 
-  await page.getByRole("button", { name: "Simuler une erreur" }).click();
+  await page.getByRole("button", { name: "Renverser le café" }).click();
   await page.getByRole("button", { name: "Fermer" }).click({ timeout: 10000 });
   await expect(page.getByText("Erreur interceptée : Plus de grains !")).toBeVisible();
   await expect(brewed(page)).toHaveCount(0);
@@ -77,7 +77,7 @@ test("une très longue attente affiche des anecdotes puis permet d'annuler", asy
   await expect(cancel).toBeVisible({ timeout: 10000 });
   await tipShown(page);
   const axe = await new AxeBuilder({ page })
-    .include("litha-coffee-loader:not(.controlled)")
+    .include("litha-coffee-loader:not(.controlled, .vitrine)")
     .analyze();
   expect(axe.violations).toEqual([]);
   await cancel.click();
@@ -106,7 +106,7 @@ test.describe("animations réduites", () => {
     await page.getByRole("button", { name: "Déguster ☕" }).click();
     await expect(brewed(page)).toHaveCount(0);
 
-    await page.getByRole("button", { name: "Simuler une erreur" }).click();
+    await page.getByRole("button", { name: "Renverser le café" }).click();
     const retry = page.getByRole("button", { name: "Réessayer" });
     await expect(retry).toBeVisible({ timeout: 10000 });
     await page.screenshot({ path: "test-results/reduit-erreur.png" });
@@ -124,7 +124,7 @@ test("le thème Noël est accessible", async ({ page }) => {
   });
   await tipShown(page);
   const axe = await new AxeBuilder({ page })
-    .include("litha-coffee-loader:not(.controlled)")
+    .include("litha-coffee-loader:not(.controlled, .vitrine)")
     .analyze();
   expect(axe.violations).toEqual([]);
 });
@@ -213,3 +213,52 @@ for (const name of ["react", "vue", "angular"]) {
     expect(axe.violations).toEqual([]);
   });
 }
+
+test.describe("la machine dans la page", () => {
+  const level = (page: Page) =>
+    page.locator(".vitrine").evaluate((el) => (el as HTMLElement & { level: number }).level);
+
+  test("prépare la boisson choisie, et se fige derrière une fenêtre ou hors écran", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const machine = page.locator(".vitrine");
+    await expect.poll(() => level(page)).toBeGreaterThan(4);
+    expect(await page.evaluate(() => document.querySelector(":modal"))).toBeNull();
+    await page.getByLabel("Boisson").selectOption("ristretto");
+    await page.getByRole("radio", { name: "Noël" }).check();
+    await expect(machine.locator(".screen-name")).toHaveText("Ristretto");
+    await expect(machine).toHaveAttribute("theme", "noel");
+
+    await page.getByRole("button", { name: "Servez-moi un café" }).click();
+    await expect(machine).toHaveClass(/paused/);
+    const frozen = await level(page);
+    await page.waitForTimeout(800);
+    expect(await level(page)).toBe(frozen);
+    await page.getByRole("button", { name: "Déguster ☕" }).click({ timeout: 12000 });
+    await expect(machine).not.toHaveClass(/paused/);
+
+    await page.getByRole("heading", { name: "Angular" }).evaluate((el) => {
+      document.querySelector(".top")?.setAttribute("style", "margin-bottom: 2000px");
+      el.scrollIntoView();
+    });
+    await expect(machine).toHaveClass(/paused/);
+  });
+
+  test("repart pour une nouvelle boisson après l'avoir servie", async ({ page }) => {
+    test.setTimeout(60000);
+    await page.goto("/");
+    const machine = page.locator(".vitrine");
+    await expect(machine).toHaveAttribute("state", "ready", { timeout: 30000 });
+    await expect(machine).toHaveAttribute("state", "brewing", { timeout: 15000 });
+    expect(await level(page)).toBeLessThan(20);
+  });
+
+  test("reste immobile, boisson prête, avec les animations réduites", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await expect(page.locator(".vitrine")).toHaveAttribute("state", "ready");
+    await page.waitForTimeout(6000);
+    await expect(page.locator(".vitrine")).toHaveAttribute("state", "ready");
+  });
+});

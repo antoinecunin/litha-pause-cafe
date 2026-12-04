@@ -24,7 +24,7 @@ const scenarios = [
     "erreur",
     "cappuccino",
     0,
-    "Simuler une erreur",
+    "Renverser le café",
     "Litha",
     [
       [3350, "renverse"],
