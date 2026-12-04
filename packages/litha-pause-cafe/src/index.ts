@@ -1,4 +1,4 @@
-import { LithaPauseCafe, type Task } from "./element";
+import { LithaPauseCafe, type Results, type Task } from "./element";
 import type { TextsOverride } from "./texts";
 
 export type { LithaEventMap, LoaderState, Task } from "./element";
@@ -60,7 +60,10 @@ export interface BrewOptions {
  * await brew((signal, report) => upload(file, { signal, onProgress: (p) => report(p) }));
  */
 export function brew<T>(task: Task<T>, options?: BrewOptions): Promise<T>;
-export function brew<T>(tasks: readonly Promise<T>[], options?: BrewOptions): Promise<T[]>;
+export function brew<T extends readonly Promise<unknown>[] | []>(
+  tasks: T,
+  options?: BrewOptions,
+): Promise<Results<T>>;
 export async function brew<T>(
   input: Task<T> | readonly Promise<T>[],
   options: BrewOptions = {},

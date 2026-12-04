@@ -46,6 +46,11 @@ export type Task<T> =
   | Promise<T>
   | ((signal: AbortSignal, report: (percent: number) => void) => Promise<T>);
 
+/** Résultats d'un tableau de promesses, chacun avec son type (comme `Promise.all`). */
+export type Results<T extends readonly Promise<unknown>[]> = {
+  -readonly [K in keyof T]: Awaited<T[K]>;
+};
+
 /** Moments (fraction du remplissage) où tombent les sucres. */
 const SUGAR_AT = [0.3, 0.52, 0.72];
 /** Durée de la sortie « on vous tend le verre », et de la fermeture simple. */
@@ -450,7 +455,7 @@ export class LithaPauseCafe extends Base {
    * En cas d'annulation, la promesse est rejetée avec une `AbortError`.
    */
   async track<T>(task: Task<T>): Promise<T>;
-  async track<T>(tasks: readonly Promise<T>[]): Promise<T[]>;
+  async track<T extends readonly Promise<unknown>[] | []>(tasks: T): Promise<Results<T>>;
   async track<T>(input: Task<T> | readonly Promise<T>[]): Promise<T | T[]> {
     if (Array.isArray(input)) return this.#trackAll(input as readonly Promise<T>[]);
     const task = input as Task<T>;

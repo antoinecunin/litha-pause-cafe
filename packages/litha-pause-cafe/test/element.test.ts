@@ -100,6 +100,13 @@ describe("<litha-pause-cafe>", () => {
     expect(levels).toContain(50);
   });
 
+  it("un tableau de promesses garde le type de chaque résultat", async () => {
+    const [name, orders] = await brew([Promise.resolve("Ada"), Promise.resolve([1, 2])]);
+    // vérifié par `pnpm typecheck` : sans types distincts, ces appels ne compilent pas
+    expect(name.toUpperCase()).toBe("ADA");
+    expect(orders.length).toBe(2);
+  });
+
   it("track() renverse le verre, ferme et relance l'erreur", async () => {
     vi.useFakeTimers();
     const el = mount();
