@@ -378,7 +378,7 @@ export class LithaCoffeeLoader extends Base {
   complete(): void {
     if (this.state !== "brewing" && this.state !== "closed") return;
     if (this.state === "closed") this.#openDialog();
-    if (this.state === "closed") return; // pas dans le document : rien à afficher
+    if (this.state !== "brewing") return; // pas dans le document, ou déjà prêt à l'ouverture
     this.#stopSimulation();
     this.#target = 100;
     if (canAnimate() && this.#shown < 99.5) {
@@ -515,6 +515,7 @@ export class LithaCoffeeLoader extends Base {
     this.#startTimers();
     this.#loop();
     this.#emit("litha-open");
+    if (this.progress === 100) this.complete(); // ouvert alors que tout est déjà chargé
   }
 
   #showModal() {

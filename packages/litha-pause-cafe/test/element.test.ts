@@ -151,6 +151,15 @@ describe("<litha-coffee-loader>", () => {
     expect(custom.texts.jokes).toEqual([]);
   });
 
+  it("ouvert à 100 %, devient prêt une seule fois", async () => {
+    const el = mount({ progress: "100" });
+    const onReady = vi.fn();
+    el.addEventListener("litha-ready", onReady);
+    el.show();
+    await vi.waitFor(() => expect(el.state).toBe("ready"), { timeout: 4000 });
+    expect(onReady).toHaveBeenCalledTimes(1);
+  });
+
   it("durée inconnue : ni pourcentage à l'écran, ni aria-valuenow", () => {
     const el = mount({ open: "" });
     const bar = shadow(el).querySelector("[role=progressbar]");
