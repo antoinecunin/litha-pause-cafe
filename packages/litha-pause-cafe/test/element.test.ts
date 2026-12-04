@@ -400,6 +400,19 @@ describe("<litha-pause-cafe>", () => {
       await duringFails;
     });
 
+    it("prêt puis déplacé, il se ferme toujours seul avec auto-close", async () => {
+      vi.useFakeTimers();
+      const el = mount({ open: "", progress: "90", "auto-close": "2000" });
+      el.complete();
+      await vi.advanceTimersByTimeAsync(1500);
+      expect(el.state).toBe("ready");
+      document.body.prepend(el);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(el.state).toBe("ready");
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(el.state).toBe("closed");
+    });
+
     it("fermé ou terminé avant son insertion, il ne s'ouvre pas ensuite", async () => {
       const closed = document.createElement("litha-pause-cafe") as LithaPauseCafe;
       closed.show();

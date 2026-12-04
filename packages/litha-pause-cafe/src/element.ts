@@ -267,6 +267,7 @@ export class LithaPauseCafe extends Base {
       if (this.progress === null && !this.#completing) this.#startSimulation();
       this.#startTimers();
     }
+    if (this.state === "ready") this.#offerClose();
     this.#syncSound();
     this.#loop();
   }
@@ -563,6 +564,11 @@ export class LithaPauseCafe extends Base {
     this.#stopTimers();
     this.#setState("ready");
     this.#emit("litha-ready");
+    this.#offerClose();
+  }
+
+  /** Prêt : fermeture automatique, ou bouton « Déguster ». */
+  #offerClose() {
     const delay = this.#msAttr("auto-close");
     if (delay !== undefined && delay > 0) {
       this.#autoCloseTimer = setTimeout(() => void this.close(), delay);
