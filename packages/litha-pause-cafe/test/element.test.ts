@@ -14,6 +14,7 @@ const shadow = (el: LithaPauseCafe) => el.shadowRoot as ShadowRoot;
 afterEach(() => {
   document.body.innerHTML = "";
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 describe("<litha-pause-cafe>", () => {
@@ -255,7 +256,6 @@ describe("<litha-pause-cafe>", () => {
       const el = document.createElement("litha-pause-cafe") as LithaPauseCafe;
       el.complete();
       expect(el.state).toBe("closed");
-      vi.unstubAllGlobals();
     });
 
     it("un cancel-after vide ou invalide garde le délai par défaut", () => {
@@ -278,6 +278,65 @@ describe("<litha-pause-cafe>", () => {
       el.show();
       await spilled;
       expect(el.state).toBe("brewing");
+    });
+  });
+
+  describe("fermeture et réouverture", () => {
+    it("rouvert pendant sa fermeture, il prépare une nouvelle boisson", async () => {
+      vi.useFakeTimers();
+      const el = mount();
+      const onClose = vi.fn();
+      el.addEventListener("litha-close", onClose);
+      for (const reopen of [
+        () => el.show(),
+        () => {
+          el.open = false;
+          el.open = true;
+        },
+      ]) {
+        el.show();
+        const closed = el.close();
+        reopen();
+        await closed;
+        vi.advanceTimersByTime(2000);
+        expect(el.state).toBe("brewing");
+        expect(el.open).toBe(true);
+      }
+      expect(onClose).not.toHaveBeenCalled(); // un composant piloté par litha-close se refermerait
+    });
+
+    it("se ferme à chaque fois avec les animations réduites", async () => {
+      vi.stubGlobal("matchMedia", () => ({ matches: true }));
+      const el = mount();
+      for (let run = 0; run < 2; run++) {
+        el.show();
+        await el.close();
+        expect(el.state).toBe("closed");
+      }
+    });
+
+    it("une progression modifiée pendant la fermeture ne relance rien", () => {
+      vi.useFakeTimers();
+      const el = mount({ open: "", progress: "40" });
+      const onReady = vi.fn();
+      el.addEventListener("litha-ready", onReady);
+      void el.close();
+      el.progress = null;
+      el.progress = 100;
+      el.progress = null;
+      vi.advanceTimersByTime(3000);
+      expect(el.state).toBe("closed");
+      expect(el.level).toBe(0);
+      expect(onReady).not.toHaveBeenCalled();
+    });
+
+    it("un double clic sur « Annuler » n'annule qu'une fois", () => {
+      const el = mount({ open: "", cancelable: "" });
+      const onCancel = vi.fn();
+      el.addEventListener("litha-cancel", onCancel);
+      el.cancel();
+      el.cancel();
+      expect(onCancel).toHaveBeenCalledTimes(1);
     });
   });
 

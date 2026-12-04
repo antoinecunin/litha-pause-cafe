@@ -197,6 +197,9 @@ export class LithaPauseCafe extends Base {
   /** Après un renversement : choix « Réessayer » (true) ou « Fermer » (false). */
   #retryChoice: ((retry: boolean) => void) | undefined;
   #closing: Promise<void> | undefined;
+  #closeTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Résout la promesse renvoyée par close(). */
+  #closed: (() => void) | undefined;
   /** Incrémenté à chaque ouverture : une suite asynchrone vérifie qu'elle concerne toujours la même. */
   #session = 0;
 
@@ -231,7 +234,8 @@ export class LithaPauseCafe extends Base {
     // Le navigateur peut fermer la fenêtre sans passer par « cancel » (Échap répété dans Chrome) :
     // on la rouvre tant que le chargement n'est pas fini, sinon on ferme proprement.
     ui.dialog.addEventListener("close", () => {
-      if (this.state === "closed" || this.#closing) return;
+      // événement différé : la fenêtre a pu être rouverte entre-temps
+      if (this.state === "closed" || this.#closing || ui.dialog.open) return;
       if (this.state === "ready") void this.close();
       else this.#showModal();
     });
@@ -259,7 +263,7 @@ export class LithaPauseCafe extends Base {
     const { dialog } = this.#ui;
     if (dialog.open && !isModal(dialog)) dialog.close(); // retiré du top layer au déplacement
     this.#showModal();
-    if (this.state === "brewing") {
+    if (this.state === "brewing" && !this.#closing) {
       if (this.progress === null && !this.#completing) this.#startSimulation();
       this.#startTimers();
     }
@@ -309,6 +313,7 @@ export class LithaPauseCafe extends Base {
     return this.hasAttribute("open");
   }
   set open(value: boolean) {
+    if (value && this.#closing) this.#finishClose(true);
     this.toggleAttribute("open", value);
   }
 
@@ -376,7 +381,7 @@ export class LithaPauseCafe extends Base {
 
   /** Termine la préparation : la boisson est prête (une fois le verre plein). */
   complete(): void {
-    if (this.state !== "brewing" && this.state !== "closed") return;
+    if (this.#closing || (this.state !== "brewing" && this.state !== "closed")) return;
     if (this.state === "closed") this.#openDialog();
     if (this.state !== "brewing") return; // pas dans le document, ou déjà prêt à l'ouverture
     this.#stopSimulation();
@@ -389,7 +394,7 @@ export class LithaPauseCafe extends Base {
 
   /** Annule le chargement : ferme la fenêtre et interrompt la tâche suivie par track(). */
   cancel(): void {
-    if (this.state !== "brewing") return;
+    if (this.state !== "brewing" || this.#closing) return;
     this.#emit("litha-cancel");
     this.#abort?.abort(new DOMException(this.texts.cancelled, "AbortError"));
     void this.close();
@@ -407,31 +412,20 @@ export class LithaPauseCafe extends Base {
     clearTimeout(this.#autoCloseTimer);
     this.#stopSimulation();
     this.#stopTimers();
+    this.#completing = false;
     this.#retryChoice?.(false);
-    this.#closing = new Promise<void>((resolve) => {
-      const finish = () => {
-        if (this.#ui.dialog.open) this.#ui.dialog.close();
-        this.#stopLoop();
-        this.#reset();
-        this.removeAttribute("leaving");
-        this.#setState("closed");
-        this.removeAttribute("open");
-        if (this.#trackedProgress) this.progress = null;
-        this.#trackedProgress = false;
-        this.#closing = undefined;
-        this.#emit("litha-close");
-        resolve();
-      };
-      if (prefersReducedMotion()) finish();
-      else if (this.state === "ready") {
-        this.#setState("serving");
-        setTimeout(finish, SERVE_MS);
-      } else {
-        this.setAttribute("leaving", "");
-        setTimeout(finish, LEAVE_MS);
-      }
+    const closing = new Promise<void>((resolve) => {
+      this.#closed = resolve;
     });
-    return this.#closing;
+    this.#closing = closing;
+    if (prefersReducedMotion()) this.#finishClose();
+    else {
+      const served = this.state === "ready";
+      if (served) this.#setState("serving");
+      else this.setAttribute("leaving", "");
+      this.#closeTimer = setTimeout(() => this.#finishClose(), served ? SERVE_MS : LEAVE_MS);
+    }
+    return closing;
   }
 
   /**
@@ -499,8 +493,26 @@ export class LithaPauseCafe extends Base {
     }
   }
 
+  /** Fin de la fermeture. `reopening` : la fenêtre se rouvre aussitôt, on n'annonce pas litha-close. */
+  #finishClose(reopening = false) {
+    clearTimeout(this.#closeTimer);
+    if (this.#ui.dialog.open) this.#ui.dialog.close();
+    this.#stopLoop();
+    this.#reset();
+    this.removeAttribute("leaving");
+    this.#setState("closed");
+    this.removeAttribute("open");
+    if (this.#trackedProgress) this.progress = null;
+    this.#trackedProgress = false;
+    this.#closing = undefined;
+    if (!reopening) this.#emit("litha-close");
+    this.#closed?.();
+  }
+
   #openDialog() {
-    if (!this.isConnected || this.state !== "closed") return;
+    if (!this.isConnected) return;
+    if (this.#closing) this.#finishClose(true);
+    if (this.state !== "closed") return;
     this.#session += 1;
     clearTimeout(this.#autoCloseTimer);
     this.#drink = this.#resolveDrink();
@@ -546,7 +558,7 @@ export class LithaPauseCafe extends Base {
    * sinon (ou si l'utilisateur ferme), ferme la fenêtre et renvoie false.
    */
   async #fail(canRetry: boolean): Promise<boolean> {
-    if (this.state === "closed" || this.state === "spilled") return false;
+    if (this.#closing || this.state === "closed" || this.state === "spilled") return false;
     const session = this.#session;
     const stillSpilled = () => session === this.#session && this.state === "spilled";
     this.#completing = false;
@@ -625,7 +637,7 @@ export class LithaPauseCafe extends Base {
   }
 
   #onProgressAttr() {
-    if (this.state !== "brewing") return;
+    if (this.state !== "brewing" || this.#closing) return;
     const p = this.progress;
     if (p === null) {
       this.#startSimulation();
