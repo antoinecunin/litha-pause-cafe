@@ -359,7 +359,7 @@ export class LithaPauseCafe extends Base {
   get tips(): readonly string[] {
     return this.#customTips ?? this.texts.tips;
   }
-  set tips(list: readonly string[]) {
+  set tips(list: readonly string[] | undefined) {
     this.#customTips = list;
   }
 

@@ -66,7 +66,7 @@ export const LithaPauseCafe = forwardRef<LoaderElement | null, LithaPauseCafePro
 
     useEffect(() => {
       const el = ref.current;
-      if (el && Array.isArray(tips)) el.tips = tips;
+      if (el) el.tips = tips || undefined;
     }, [tips]);
 
     useEffect(() => {
@@ -100,7 +100,8 @@ export const LithaPauseCafe = forwardRef<LoaderElement | null, LithaPauseCafePro
       };
     }, [onReady, onClose, onCancel]);
 
-    const attrs: Record<string, unknown> = { ref, className, style };
+    const attrs: Record<string, unknown> = { ref, style };
+    if (className) attrs.class = className; // `class` : React 18 n'y traduit pas `className`
     if (props.lang) attrs.lang = props.lang;
     if (props.label) attrs.label = props.label;
     if (props.readyLabel) attrs["ready-label"] = props.readyLabel;
